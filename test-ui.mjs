@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import vm from 'node:vm'
+const nodes=new Map()
+const document={querySelector(k){if(!nodes.has(k))nodes.set(k,{innerHTML:'',dataset:{},classList:{add(){},remove(){}},showModal(){},addEventListener(){},close(){},value:'90'});return nodes.get(k)},querySelectorAll(){return []},addEventListener(){}}
+const env=vm.createContext({document,console,window:{scrollTo(){}},location:{hash:'',protocol:'file:'},clearTimeout(){},setTimeout(){},assert})
+for(const file of ['icons','media','render','app'])vm.runInContext(readFileSync('public/'+file+'.js','utf8'),env,{filename:file})
+vm.runInContext(`
+assert.match(main.innerHTML,/IMPACT/);assert.match(main.innerHTML,/CINEMATIC/)
+auth(true);assert.match(modal.innerHTML,/nickname/)
+auth(false);assert.match(modal.innerHTML,/current-password/)
+for(let i=0;i<4;i++)preview(i)
+guide();assert.match(main.innerHTML,/WebM/)
+maker();assert.match(main.innerHTML,/8GB/)
+for(const d of [4,61,90,150,300,3600]){
+ duration=d
+ for (const n of [60,90,120,180]){
+  $('#length').value=n;analysis=Array.from({length:100},(_,j)=>[(j+.5)*duration/100,10])
+  recommend()
+  let total=cuts.reduce((sum,[a,b],i)=>{assert.ok(a>=0&&b<=duration+.001&&a<b);if(i>0)assert.ok(cuts[i-1][1]<=a+.001);return sum+b-a},0)
+  assert.ok(total<=n+.001&&total>0)
+ }
+}
+videos=[{id:'x',title:'<img onerror=x>',champ:'',seconds:10,format:'mp4'}]
+watch('x');assert.ok(!modal.innerHTML.includes('<img onerror'))
+console.log('PASS: home, account forms, styles, guide, upload, segment bounds, output escaping')
+`,env)
+

@@ -1,0 +1,51 @@
+import {spawn} from 'node:child_process'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {mkdtempSync,rmSync} from 'node:fs'
+import assert from 'node:assert/strict'
+import {once} from 'node:events'
+const dir=mkdtempSync(join(tmpdir(),'madtest-')),port=48000+Math.floor(Math.random()*11000)
+const base='http://127.0.0.1:'+port
+let server
+async function start(){
+ server=spawn(process.execPath,['server.mjs'],{env:{...process.env,PORT:port,MAD_DATA:dir},stdio:['ignore','pipe','inherit']})
+ await once(server.stdout,'data')
+}
+async function stop(){if(server&&server.exitCode===null){let done=once(server,'close');server.kill();await done}}
+const user={name:'Test',email:'test@example.invalid',password:crypto.randomUUID()}
+async function req(path,method='GET',cookie='',data,code=200,extras={}){
+ let res=await fetch(base+path,{method,headers:{'X-Studio':'1',origin:base,cookie,...extras},body:Buffer.isBuffer(data)?data:JSON.stringify(data)})
+ assert.equal(res.status,code,path+' returned '+res.status);return res
+}
+const sign=async (path,u)=>(await req('/api/'+path,'POST','',u)).headers.get('set-cookie').split(';')[0]
+try{
+ await start()
+ for(let a of ['/','/media.js','/icons.js','/app.js','/render.js','/editor.css','/style.css','/art/hero.webp','/art/covers.webp'])await req(a)
+ await req('/data/mad.sqlite','GET','',undefined,404)
+ await req('/api/videos','GET','',undefined,401)
+ const a=await sign('signup',user)
+ await req('/api/signup','POST','',user,409)
+ const b=await sign('signup',{...user,email:'other@example.invalid'})
+ await req('/api/login','POST','',{...user,password:'badpassword'},401)
+ const url='/api/videos?seconds=8&kind=edit&title='+encodeURIComponent('한타 테스트')
+ await req(url,'POST',a,Buffer.from('invalid'),400)
+ const payload=Buffer.from('000000186674797069736f6d41414141414141414141414141414141','hex')
+ let {id}=await (await req(url,'POST',a,payload,201)).json(),p='/api/videos/'+id
+ await req(p+'/poster','PUT',a,Buffer.from([255,216,255,217]))
+ await req(p,'PATCH',a,{title:'바론 스틸'})
+ await req(p,'DELETE',a,undefined,403,{origin:'https://example.invalid'})
+ await req('/api/logout','POST',a,{})
+ await req(p,'GET',a,undefined,401)
+ await stop();await start()
+ const c=await sign('login',user)
+ assert.equal((await (await req('/api/videos','GET',c)).json())[0].title,'바론 스틸')
+ assert.equal((await (await req('/api/videos','GET',b)).json()).length,0)
+ for(let method of ['GET','DELETE','PATCH'])await req(p,method,b,undefined,404)
+ await req(p+'/poster','GET',b,undefined,404)
+ await req(p+'/poster','GET',c)
+ const r=await req(p,'GET',c,undefined,206,{Range:'bytes=4-7'})
+ assert.equal(await r.text(),'ftyp')
+ assert.ok((await req(p+'?download','GET',c)).headers.get('content-disposition').includes('attachment'))
+ await req(p,'DELETE',c);await req(p,'GET',c,undefined,404)
+ console.log('PASS: assets, signup, sessions, duplicate, upload, owner isolation, restart, thumbnail, seek, save, delete')
+}finally{await stop();rmSync(dir,{recursive:true,force:true})}
