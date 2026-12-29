@@ -1,6 +1,6 @@
 # Mad Movie Recorder 0.1.0 베타
 
-Windows 11 x64용 휴대용 앱입니다. 설치, 관리자 권한, 별도 런타임이 필요하지 않습니다. Windows 미디어 기능과 Direct3D 11 비디오 처리를 지원하는 그래픽 장치가 필요합니다. 코드 서명 전 버전입니다. 보안 경고가 뜰 때 기기 보안 설정을 해제하지 마세요.
+Windows 11 x64용 휴대용 앱입니다. 설치, 관리자 권한, 별도 런타임이 필요하지 않습니다. Windows 미디어 기능과 Direct3D 11 비디오 처리를 지원하는 그래픽 장치가 필요합니다. 0.1.0 초기 웹 배포본은 코드 서명 전 버전입니다. 보안 경고가 뜰 때 기기 보안 설정을 해제하지 마세요.
 
 ## 처음 실행할 때
 
@@ -21,4 +21,12 @@ Windows 11 x64용 휴대용 앱입니다. 설치, 관리자 권한, 별도 런�
 
 ## 개발자용 빌드
 
-Visual Studio x64 Native Tools 명령 프롬프트, Windows SDK 10.0.26100, Node.js를 사용합니다. recorder 폴더에서 build.cmd를 실행하세요. 명령줄 옵션 --test-ui는 창 컨트롤을 검사하고, --test-encode와 --test-gpu는 현재 폴더에 합성 영상과 무음 오디오 MP4를 만듭니다. window-test.cpp는 별도의 자체 창 캡처 통합 테스트입니다. python package.py 명령은 검증한 실행 파일과 이 문서로 웹 배포용 ZIP을 만듭니다.
+Visual Studio x64 Native Tools 명령 프롬프트, Windows SDK 10.0.26100, Node.js를 사용합니다. recorder 폴더에서 build.cmd를 실행하세요. 명령줄 옵션 --test-ui는 창 컨트롤을 검사하고, --test-encode와 --test-gpu는 현재 폴더에 합성 영상과 무음 오디오 MP4를 만듭니다. window-test.cpp는 별도의 자체 창 캡처 통합 테스트입니다. 빌드와 패키징은 별도 단계입니다.
+
+## 배포 파일 준비
+
+- 로컬 테스트용은 `python package.py --dev`로 만듭니다. 이 ZIP은 서명 검사를 거치지 않으며 파일명에 dev-unsigned가 붙습니다.
+- 공인 코드 서명 인증서가 Windows 현재 사용자 개인 저장소에 연결되어 있으면 `python package.py --sign <인증서지문> --timestamp <인증기관의_HTTPS_RFC3161_URL>`을 실행합니다. 인증서 지문은 공백 없는 40자리 16진수입니다. 개인 키 파일과 비밀번호는 입력하거나 저장소에 올리지 마세요.
+- 외부 서명 서비스로 실행 파일에 이미 서명했다면 `python package.py --verify <인증서지문>`을 사용합니다.
+- 서명된 배포본을 만들 때는 Windows SDK의 SignTool로 인증서 지문, 신뢰 체인 및 타임스탬프를 확인합니다. 오류나 경고가 발생하면 새 ZIP을 만들지 않습니다. 성공하면 recorder 폴더에 signed로 끝나는 ZIP을 만들고 SHA-256을 출력합니다.
+- 패키징은 빌드 원본, 기존 홈페이지 파일 및 Windows 보안 설정을 변경하지 않습니다. 배포 전 서명된 파일과 홈페이지의 버전 및 서명 안내를 함께 확인하세요. 서명된 신규 파일도 SmartScreen 경고가 표시될 수 있습니다.
