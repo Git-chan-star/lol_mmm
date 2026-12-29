@@ -16,8 +16,8 @@ const art=i=>'--color:'+presets[i][3]+';--pos:'+presets[i][4]
 function toast(msg){clearTimeout(tm);$('#toast').textContent=msg;$('#toast').classList.add('on');tm=setTimeout(()=>$('#toast').classList.remove('on'),3800)}
 function dialog(content,cls=''){modal.className=cls;modal.innerHTML=closeBtn+content;if(!modal.open)modal.showModal()}
 function closeDialog(){modal.close();modal.innerHTML=''}
-modal.addEventListener('cancel',()=>{modal.innerHTML='';pending=null})
-modal.addEventListener('click',e=>{if(e.target===modal){let b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom){closeDialog();pending=null}}})
+modal.addEventListener('cancel',e=>{if(outplayed.isProcessing())return e.preventDefault();modal.innerHTML='';pending=null})
+modal.addEventListener('click',e=>{if(e.target===modal&&!outplayed.isProcessing()){let b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom){closeDialog();pending=null}}})
 async function api(path,method='GET',data){
  if(cloud)return cloud.api(path,method,data,user?.id)
  if(location.protocol==='file:')throw Error('계정과 보관함은 Start.cmd로 실행해 주세요.');const raw=data instanceof Blob
@@ -66,11 +66,12 @@ function home(){
  <div class="eyebrow"><i></i> LEAGUE OF LEGENDS</div>
  <h1>나의 플레이,<br><em>한 편의 매드무비.</em></h1>
  <p>플레이 영상 하나로 명장면 선택부터 편집, 썸네일까지.</p>
- <div class="row actions">${btn('make','매드무비 만들기','Upload','primary')}${btn('recorder','녹화 앱 다운로드','Download','glass')}</div>
+ <div class="row actions">${btn('make','매드무비 만들기','Upload','primary')}${outLink()}</div>
+ <div class="out-hero">${outEntry()}</div>
  </div></section>
  <section class="wrap gallery"><div class="sectionHead"><h2>편집 스타일</h2><button class="subtle" data-op="compare">스타일 비교 ${icon('ChevronRight',17)}</button></div>
  <div class="cards">${cards()}</div></section>
- <section class="wrap how"><h2>매드무비 만드는 법</h2><div class="steps">${[['CloudUpload','플레이 영상 선택','녹화한 MP4 또는 WebM 파일을 불러오세요.'],['WandSparkles','명장면 자동 편집','추천 구간에 스타일과 음악을 입혀 보세요.'],['Download','저장과 다운로드','완성된 영상과 썸네일을 보관하세요.']].map(([ic,t,d])=>'<div>'+icon(ic,27)+'<h3>'+t+'</h3><p>'+d+'</p></div>').join('')}</div></section>`
+ <section class="wrap how"><h2>매드무비 만드는 법</h2><div class="steps">${[['FolderOpen','롤 녹화 폴더 연결','Outplayed를 연결하거나 영상을 직접 선택하세요.'],['WandSparkles','명장면 자동 편집','추천 구간에 스타일과 음악을 입혀 보세요.'],['Download','저장과 다운로드','완성된 영상과 썸네일을 보관하세요.']].map(([ic,t,d])=>'<div>'+icon(ic,27)+'<h3>'+t+'</h3><p>'+d+'</p></div>').join('')}</div></section>`
 }
 function preview(i){let [title,ko,desc,c,pos,more]=presets[i];dialog(`<div class="demo" style="${art(i)}"><div class="art"></div><div class="shade"></div><strong>${title}</strong></div>
 <div class="pad"><h2>${ko} 스타일</h2><p>${more}</p><div class="row">${btn('prev','','ChevronLeft','circle','aria-label="이전 스타일"')}${btn('next','','ChevronRight','circle','aria-label="다음 스타일"')}${btn('choose','이 스타일로 만들기','Clapperboard','primary','data-i="'+i+'"')}</div></div>`,'large');modal.dataset.i=i}
@@ -78,11 +79,13 @@ function guide(){
  main.innerHTML=`<section class="wrap page guide"><div class="eyebrow"><i></i> GUIDE</div><h1>이용 가이드</h1>
  
  ${[['어떤 파일을 불러올 수 있나요?','PC에서 녹화한 MP4 또는 WebM 중 브라우저에서 재생할 수 있는 영상을 선택하세요. 용량은 8GB까지 지원합니다. 롤 리플레이(.rofl)는 미리 동영상으로 녹화해야 합니다.'],
- ['롤을 자동으로 녹화하려면 어떻게 하나요?','Windows 11 x64에서 녹화 앱의 압축을 풀고 실행한 다음 자동 녹화를 켜세요. 게임 창이 닫히면 동영상 폴더 아래 Mad Movie Recorder에 MP4가 저장됩니다. 예를 누르면 편집기와 폴더가 열려요. 아니요는 이번 파일을 삭제하고, 취소는 PC에 보관합니다. 최소화하면 트레이에서 실행되고 앱을 닫으면 녹화도 종료됩니다.'],
+ ['롤을 자동으로 녹화하려면 어떻게 하나요?','Outplayed를 설치한 후 Settings → Games → League of Legends에서 Full Match를 켜세요. Outplayed와 이 탭을 열어 두고 롤 전용 녹화 폴더를 연결하세요. 지원되는 브라우저에서 폴더 연결을 기억하며 다시 접속하면 새 파일을 확인합니다.'],
+ ['게임이 끝나면 어떻게 되나요?','새 영상의 크기와 수정 시간이 20초 이상 유지되고 영상 끝을 읽을 수 있으면 제작 여부를 물어봐요. 탭이 백그라운드에 있으면 늦어질 수 있어요. 예를 누르면 최대 90초로 자동 제작해요. 아니요, 원본 삭제를 누르면 선택된 PC 파일 한 개가 지워져요. Outplayed에서도 재생이 안 될 수 있고 복구는 보장되지 않아요. 닫거나 원본 보관을 누르면 유지돼요.'],
+ ['녹화 폴더에 이미 있는 영상은요?','연결 전의 파일은 자동 질문이나 삭제 대상이 아니에요. 폴더 연결 창의 최근 녹화에서 직접 선택해 제작할 수 있어요. 롤 전용 폴더에서 MP4와 WebM을 확인하며 폴더를 연결 해제해도 원본은 유지됩니다.'],
  ['명장면은 어떻게 찾나요?','녹화본을 구간별로 살펴보고 화면 변화가 큰 시점을 중심으로 추천합니다. 멀티킬이나 갱킹을 판정하는 기능은 아직 없어요. 놓친 장면은 영상에서 원하는 위치로 이동해 직접 추가할 수 있습니다.'],
  ['영상 편집과 음악은 어떻게 설정하나요?','편집 스타일과 목표 길이를 선택하세요. 음원을 추가하면 배경음악을 섞습니다. 사용 권한이 있는 파일을 선택해 주세요. 내보내기 중에는 이 탭을 화면에 유지하세요.'],
  ['영상을 어디에 저장하나요?',cloud?'파일을 열면 브라우저에서 편집합니다. 보관함에 저장을 누르면 영상과 썸네일을 Supabase 비공개 저장소에 전송합니다. 파일당 최대 50MB까지 저장할 수 있습니다. 큰 파일은 PC에 내려받으세요.':'파일을 열면 이 브라우저에서 편집합니다. 로그인 후 보관함 저장을 누른 영상만 이 PC의 서버에 전송됩니다. 원본과 완성본은 각각 저장할 수 있으며 직접 삭제할 때까지 유지됩니다.'],
- ['영상과 사진을 받으려면 가입해야 하나요?','회원가입 없이도 편집과 다운로드가 가능합니다. 계정은 영상 보관함을 이용할 때 필요합니다.']].map(([t,d],i)=>`<details ${!i?'open':''}><summary>${t}${icon('ChevronDown')}</summary><p>${d}</p></details>`).join('')}<div class="row wrapbtn">${btn('make','매드무비 만들기','Upload','primary')}${btn('recorder','녹화 앱 다운로드','Download','outline')}</div></section>`
+ ['영상과 사진을 받으려면 가입해야 하나요?','회원가입 없이도 편집과 다운로드가 가능합니다. 계정은 영상 보관함을 이용할 때 필요합니다.']].map(([t,d],i)=>`<details ${!i?'open':''}><summary>${t}${icon('ChevronDown')}</summary><p>${d}</p></details>`).join('')}<div class="row wrapbtn">${btn('make','매드무비 만들기','Upload','primary')}${outLink('outline')}${outEntry()}</div><div class="legacy-rec">${btn('recorder','자체 녹화 앱 베타 안내','','subtle')}</div></section>`
 }
 function empty(ic,t,d,buttons){return `<div class="empty">${icon(ic,42)}<h2>${t}</h2><p>${d}</p><div class="row">${buttons}</div></div>`}
 async function library(){
@@ -110,6 +113,7 @@ async function watch(id){
  ${btn('reedit','편집','Scissors','outline',tag)}${btn('rename','','SquarePen','circle',tag+' aria-label="이름 변경"')}${btn('delete','','Trash2','circle danger',tag+' aria-label="삭제"')}</div></div>`,'large')
 }
 async function op(a,b){
+ if(a.startsWith('out-'))return outplayed.handle(a,b)
  const i=Number(b.dataset.i),id=b.dataset.id
  switch(a){
  case 'close':closeDialog();pending=null;break
@@ -123,7 +127,7 @@ async function op(a,b){
  case 'preview':preview(i);break
  case 'next':case 'prev':preview((Number(modal.dataset.i)+(a==='next'?1:3))%4);break
  case 'choose':selected=i;closeDialog();location.hash='make';break
- case 'privacy':if(cloud){dialog('<div class="pad"><h2>개인정보 안내</h2><p>회원 인증과 닉네임 관리는 Supabase Auth를 사용합니다. 공용 PC에서는 사용 후 로그아웃해 주세요.</p><p>선택한 영상과 썸네일은 저장을 누를 때만 Supabase 비공개 저장소로 전송됩니다. 보관함에서 삭제하면 클라우드 파일과 목록이 삭제됩니다. 다운로드한 파일은 유지됩니다.</p><p>Vercel Web Analytics로 방문자 수와 페이지 조회수를 집계합니다. 이메일, 닉네임, 영상 파일은 방문 통계에 포함하지 않습니다.</p></div>');break}dialog('<div class="pad"><h2>개인정보 안내</h2><p>이 PC의 서버에 이메일, 닉네임, 해시 처리한 비밀번호를 저장합니다. 로그인 쿠키의 유효기간은 7일입니다.</p><p>보관함에 저장한 영상은 로그인한 계정에서만 열 수 있습니다. 보관함에서 삭제하면 이 서버의 영상과 썸네일도 삭제됩니다. 별도로 다운로드한 파일은 유지됩니다.</p></div>');break
+ case 'privacy':if(cloud){dialog('<div class="pad"><h2>개인정보 안내</h2><p>Outplayed 폴더를 연결하면 이 브라우저에 폴더 접근 정보와 처리한 파일 경로를 기억합니다. 폴더 연결 화면에서 해제할 수 있어요. 원본 삭제를 명시적으로 선택할 때만 PC 파일을 지웁니다.</p><p>회원 인증과 닉네임 관리는 Supabase Auth를 사용합니다. 공용 PC에서는 사용 후 로그아웃해 주세요.</p><p>선택한 영상과 썸네일은 저장을 누를 때만 Supabase 비공개 저장소로 전송됩니다. 보관함에서 삭제하면 클라우드 파일과 목록이 삭제됩니다. 다운로드한 파일은 유지됩니다.</p><p>Vercel Web Analytics로 방문자 수와 페이지 조회수를 집계합니다. 이메일, 닉네임, 영상 파일은 방문 통계에 포함하지 않습니다.</p></div>');break}dialog('<div class="pad"><h2>개인정보 안내</h2><p>이 PC의 서버에 이메일, 닉네임, 해시 처리한 비밀번호를 저장합니다. 로그인 쿠키의 유효기간은 7일입니다.</p><p>보관함에 저장한 영상은 로그인한 계정에서만 열 수 있습니다. 보관함에서 삭제하면 이 서버의 영상과 썸네일도 삭제됩니다. 별도로 다운로드한 파일은 유지됩니다.</p></div>');break
  case 'filter':$('.filters .active').classList.remove('active');b.classList.add('active');drawList();break
  case 'watch':await watch(id);break
  case 'retry':await library();break
@@ -138,7 +142,7 @@ async function op(a,b){
 let incoming=null
 function route(){
  let next=location.hash.slice(1)||'home';if(!['home','make','guide','library'].includes(next))next='home'
- if(busy){history.replaceState(null,'','#'+page);toast('작업을 먼저 완료하거나 취소해 주세요.');return}
+ if(busy||outplayed.isProcessing()&&modal.open){history.replaceState(null,'','#'+page);toast('작업을 먼저 완료하거나 취소해 주세요.');return}
  if(page==='make'&&file&&!confirm('편집 화면을 나가면 저장하지 않은 작업이 사라져요. 이동할까요?')){history.replaceState(null,'','#make');return}
  if(page==='make'&&file)resetMedia()
  page=next;closeDialog();window.scrollTo(0,0)
@@ -147,9 +151,11 @@ function route(){
  else if(page==='guide')guide()
  else if(page==='library')library().catch(e=>toast(e.message))
  else home()
+ outplayed.update()
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-op]');if(b&&!b.disabled)op(b.dataset.op,b).catch(err=>toast(err.message))})
 window.onhashchange=route
 window.onbeforeunload=e=>{if(busy){e.preventDefault();e.returnValue=''}}
 if(cloud)window.addEventListener('storage',e=>{if(e.key?.startsWith('sb-')&&e.key.endsWith('-auth-token')&&!busy){api('me').then(u=>{if(u?.id!==user?.id){user=u;videos=[];closeDialog();account();if(page==='library')library();if(sourceId){resetMedia();maker()}}}).catch(()=>{})}})
+outplayed.init().catch(()=>{})
 if(location.protocol==='file:'){account();route();toast('계정과 보관함은 Start.cmd로 실행해 주세요.')}else api('me').then(u=>user=u).catch(()=>toast('서버 연결을 확인해 주세요.')).finally(()=>{account();route()})

@@ -4,10 +4,14 @@ import vm from 'node:vm'
 const nodes=new Map()
 const document={querySelector(k){if(!nodes.has(k))nodes.set(k,{innerHTML:'',dataset:{},classList:{add(){},remove(){}},showModal(){},addEventListener(){},close(){},value:'90'});return nodes.get(k)},querySelectorAll(){return []},addEventListener(){}}
 const env=vm.createContext({document,console,window:{scrollTo(){}},location:{hash:'',protocol:'file:'},clearTimeout(){},setTimeout(){},assert})
-for(const file of ['icons','media','render','app'])vm.runInContext(readFileSync('public/'+file+'.js','utf8'),env,{filename:file})
+for(const file of ['icons','media','render','outplayed','app'])vm.runInContext(readFileSync('public/'+file+'.js','utf8'),env,{filename:file})
 await vm.runInContext(`(async()=>{
 assert.match(main.innerHTML,/IMPACT/);assert.match(main.innerHTML,/CINEMATIC/)
-assert.match(main.innerHTML,/녹화 앱 다운로드/)
+assert.match(main.innerHTML,/Outplayed 다운로드/)
+assert.match(main.innerHTML,/download.overwolf.com/)
+assert.match(main.innerHTML,/out-settings/)
+await op('out-settings',{dataset:{}})
+assert.match(modal.innerHTML,/Full Match/)
 await op('recorder',{dataset:{}})
 assert.ok(modal.innerHTML.includes('href="./MadMovieRecorder-0_1_0-x64.zip" download'))
 assert.match(modal.innerHTML,/MadMovieRecorder\.exe/)

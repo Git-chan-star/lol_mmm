@@ -121,3 +121,51 @@ details p{padding:16px 32px 0 0}details[open] summary svg{transform:rotate(180de
 .filename{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.08rem}
 article p{font-size:.9rem}.wrapbtn{flex-wrap:wrap}
 .red{background:#d53848}.danger{color:#ff8890}video{width:100%;display:block;background:black;max-height:57vh}
+
+
+/* Outplayed */
+.actions .out-download{height:56px;padding:0 25px;font-size:1.04rem;gap:10px}
+.out-hero{margin-top:16px;display:flex}
+.out-entry{color:#d2d6dc;font-size:.93rem;gap:7px;min-width:0;padding:6px 1px}
+.out-entry span{max-width:min(360px,69vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.out-entry:hover,.out-entry.connected,.out-entry svg:first-child{color:var(--accent)}
+.out-entry svg:last-child{transition:transform .15s}
+.out-entry:hover svg:last-child{transform:translateX(3px)}
+.out-hero .out-entry{text-shadow:0 2px 5px #000}
+.rec-entry .out-entry{color:var(--accent)}
+.legacy-rec{margin-top:20px}
+dialog.out-setup,dialog.out-prompt{width:min(560px,94%)}
+.out-setup .rec-info,.out-prompt .rec-info{padding:32px}
+.out-setup .rec-info h2{margin-top:15px}
+.out-setup .rec-info ol{margin-bottom:19px}
+.out-setup .rec-info li{font-size:.93rem;margin:11px 0}
+.out-setup .text{gap:5px;vertical-align:middle}
+.out-setup a.subtle{font-size:.82rem;margin-left:5px}
+.out-setup .rec-info>p:last-child,.out-prompt .rec-info .release-note{margin-bottom:0}
+.out-panel,.out-file{background:#0e0f13;border:1px solid #34363c;padding:18px;border-radius:13px}
+.out-panel b,.out-file b{overflow-wrap:anywhere}
+.out-panel .sectionHead{margin:0 0 12px}
+.out-panel .sectionHead button{flex-shrink:0}
+.out-panel .out-badge{display:flex;align-items:center;gap:8px;color:var(--accent);font-size:.93rem;margin-bottom:10px}
+.out-badge i{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px #c0ff3915}
+.out-panel .subtle{font-size:.85rem;gap:6px}
+.out-panel .subtle svg{width:15px}
+.out-panel p{margin:10px 0 0;font-size:.85rem}
+.out-panel p+.primary{margin-top:12px}
+.out-recent{margin-top:17px;padding-top:13px;border-top:1px solid var(--edge);font-size:.88rem}
+.out-recent button{display:flex;justify-content:flex-start;width:100%;padding:9px 0 3px;gap:8px;text-align:left;font-weight:500}
+.out-recent button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.out-recent button small{margin-left:auto;color:var(--accent);white-space:nowrap}
+.out-file{display:flex;align-items:center;gap:14px;margin-top:20px}
+.out-file svg{color:var(--accent)}
+.out-file small{display:block;background:none;color:#bbbfc7;margin-top:8px;padding:0;font-weight:400;line-height:1.4}
+.out-decision .row{margin-top:12px;flex-wrap:wrap}
+.out-decision .outline{flex:auto;padding:0 12px}
+.out-decision .danger:hover{background:#ef3e5014;border-color:#ff8890}
+#out-error:not(:empty),.out-panel .out-warning{color:#ffb795;margin-top:12px;font-size:.9rem}
+@media(max-width:980px){.actions .out-download{padding:0 16px}}
+@media(max-width:640px){.actions .out-download{padding:0 10px;height:48px;font-size:.88rem;gap:6px}.out-setup .rec-info,.out-prompt .rec-info{padding:23px}.out-panel{padding:14px}.out-hero{margin-top:10px}.rec-entry>span{display:none}}
+@media(max-width:420px){.actions .out-download{flex:auto}}
+
+
+.out-try{display:flex;justify-content:center;margin-top:14px}.out-try .subtle{gap:7px;color:#d7d9e1}.out-try .subtle:hover{color:var(--accent)}

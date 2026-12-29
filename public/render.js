@@ -18,14 +18,14 @@ function paint(ctx,player,ratio,left,right){
  const fade=Math.max(0,1-Math.min(left,right)/(selected===3?.48:.15))
  if(fade){ctx.fillStyle='rgba(0,0,0,'+fade+')';ctx.fillRect(0,0,w,h)}
 }
-async function renderMovie(){
+async function renderMovie(preparedAudio=null){
  if(!cuts.length)throw Error('장면을 한 개 이상 선택해 주세요.')
  const total=cuts.reduce((n,[a,b])=>n+b-a,0)
  if(total<.5)throw Error('최소 0.5초 이상 선택해 주세요.');if(total>180.1)throw Error('합계가 3분 이내가 되도록 구간을 줄여 주세요.')
  const type=['video/mp4;codecs=avc1.420028,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))
  if(!type)throw Error('이 브라우저는 영상 출력을 지원하지 않아요. PC용 Chrome 또는 Edge를 사용해 주세요.')
  const h=+$('#quality').value,c=canvas(h/9*16,h),ctx=c.getContext('2d'),player=document.createElement('video')
- const ac=new AudioContext(),out=ac.createMediaStreamDestination()
+ const ac=preparedAudio||new AudioContext(),out=ac.createMediaStreamDestination()
  if(cloud&&sourceId)player.crossOrigin='anonymous'
  player.playsInline=true;player.preload='auto'
  const track=ac.createMediaElementSource(player),gain=ac.createGain()

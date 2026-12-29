@@ -20,7 +20,7 @@ async function req(path,method='GET',cookie='',data,code=200,extras={}){
 const sign=async (path,u)=>(await req('/api/'+path,'POST','',u)).headers.get('set-cookie').split(';')[0]
 try{
  await start()
- for(let a of ['/','/media.js','/icons.js','/app.js','/render.js','/editor.css','/style.css','/art/hero.webp','/art/covers.webp'])await req(a)
+ for(let a of ['/','/media.js','/outplayed.js','/icons.js','/app.js','/render.js','/editor.css','/style.css','/art/hero.webp','/art/covers.webp'])await req(a)
  const zip=await req('/MadMovieRecorder-0_1_0-x64.zip')
  assert.equal(zip.headers.get('content-type'),'application/zip')
  const bytes=Buffer.from(await zip.arrayBuffer())
