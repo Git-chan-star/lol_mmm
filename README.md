@@ -1,6 +1,18 @@
 # LoL Mad Movie Maker
 
-Windows PC에서 실행하는 광고 없는 롤 매드무비 웹 스튜디오입니다. 회원가입과 영상 저장은 이 PC의 로컬 서버를 사용합니다.
+[운영 사이트](https://lolmmm.vercel.app) · 광고 없는 롤 매드무비 웹 스튜디오
+
+## Vercel 배포판
+
+- Vercel의 lol_mmm 프로젝트는 Git-chan-star/lol_mmm 저장소의 main을 배포합니다. npm run build가 public 폴더와 Supabase 클라이언트를 dist에 구성합니다. Vercel은 이 정적 결과물만 제공합니다.
+- Supabase Auth가 이메일과 닉네임을 관리하고 PostgreSQL의 mad_videos가 영상 정보를 저장합니다. 영상과 썸네일은 비공개 mad-library 버킷에 저장됩니다. DB와 파일 모두 로그인한 사용자의 ID를 기준으로 접근을 제한합니다. 재생과 다운로드는 한시적 서명 URL을 사용합니다. 해당 주소는 다른 사람에게 전달하지 마세요.
+- 브라우저는 공개용 키만 사용합니다. 관리자 키, DB 비밀번호, 사용자 토큰은 저장소에 추가하지 마세요. 현재 프로젝트에는 supabase/migrations/202612300001_mad_library.sql이 이미 적용되어 있습니다. 새 프로젝트에서만 한 번 실행하세요.
+- 인증 후 복귀 주소는 https://lolmmm.vercel.app 입니다. 외부 사용자에게 이메일 인증을 제공하려면 Supabase 발신 메일 설정을 확인하세요.
+- 보관함은 파일당 최대 50MB입니다. 크기가 큰 원본도 브라우저에서 편집할 수 있습니다. 보관함용 출력은 길이에 맞춰 비트레이트를 조절합니다. 고화질 출력은 PC 저장을 권장합니다.
+
+## 로컬 전용 모드
+
+아래 Start.cmd 실행은 기존 로컬 SQLite와 로컬 파일을 사용합니다. 배포 사이트 계정과 별개이며 자동으로 동기화되지 않습니다.
 
 ## 실행
 

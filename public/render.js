@@ -26,6 +26,7 @@ async function renderMovie(){
  if(!type)throw Error('이 브라우저는 영상 출력을 지원하지 않아요. PC용 Chrome 또는 Edge를 사용해 주세요.')
  const h=+$('#quality').value,c=canvas(h/9*16,h),ctx=c.getContext('2d'),player=document.createElement('video')
  const ac=new AudioContext(),out=ac.createMediaStreamDestination()
+ if(cloud&&sourceId)player.crossOrigin='anonymous'
  player.playsInline=true;player.preload='auto'
  const track=ac.createMediaElementSource(player),gain=ac.createGain()
  track.connect(gain).connect(out);gain.gain.value=$('#volume').value/100
@@ -43,7 +44,10 @@ async function renderMovie(){
   let ready=once(player,'loadeddata');player.src=objectURL;await ready
   stream=c.captureStream(30);stream.addTrack(out.stream.getAudioTracks()[0])
   const chunks=[]
-  rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:h===1080?10000000:6000000})
+  const maxRate=h===1080?10000000:6000000
+  const seconds=total*(selected===1?1.09:1)+cuts.length*.15
+  const rate=cloud&&$('#bitrate').value==='cloud'?Math.min(maxRate,Math.floor(42000000*8/seconds-128000)):maxRate
+  rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:rate,audioBitsPerSecond:128000})
   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
   rec.onerror=e=>{recordError=e.error||Error('영상을 출력할 수 없어요.')}
   const start=performance.now()
@@ -77,7 +81,7 @@ async function renderMovie(){
   if(exportUrl)URL.revokeObjectURL(exportUrl)
   exportUrl=URL.createObjectURL(blob);rendered={blob,style:presets[selected][0],seconds:(performance.now()-start)/1000}
   const result=$('#result');result.hidden=false;result.className='panel'
-  result.innerHTML=`<h2>매드무비가 완성됐어요</h2><video controls playsinline src="${exportUrl}"></video><div class="row"><a class="primary" href="${exportUrl}" download="mad-movie.${ext}">${icon('Download')} ${ext.toUpperCase()} 다운로드</a>${btn('poster','썸네일 저장','Image')}${btn('saveResult','보관함에 저장','Save')}</div>`
+  result.innerHTML=`<h2>매드무비가 완성됐어요</h2><video controls playsinline src="${exportUrl}"></video><div class="row"><a class="primary" href="${exportUrl}" download="mad-movie.${ext}">${icon('Download')} ${ext.toUpperCase()} 다운로드</a>${btn('poster','썸네일 저장','Image')}${cloud&&blob.size>cloud.limit?'<p>50MB를 초과했어요. PC에 내려받거나 더 짧게 다시 제작하세요.</p>':btn('saveResult','보관함에 저장','Save')}</div>`
   const video=result.querySelector('video')
   video.onloadedmetadata=()=>{if(Number.isFinite(video.duration))rendered.seconds=video.duration}
   result.scrollIntoView({block:'center'})

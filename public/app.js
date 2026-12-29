@@ -1,3 +1,4 @@
+const cloud=globalThis.madCloud||null
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],main=$('main'),modal=$('dialog')
 const esc=v=>String(v??'').replace(/[&"<>']/g,k=>'&#'+k.charCodeAt(0)+';')
 function icon(k,s=19){return '<svg aria-hidden="true" viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="'+(k==='Play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+icons[k].map(([t,a])=>'<'+t+' '+Object.entries(a).map(([n,v])=>n+'="'+v+'"').join(' ')+'/>').join('')+'</svg>'}
@@ -18,6 +19,7 @@ function closeDialog(){modal.close();modal.innerHTML=''}
 modal.addEventListener('cancel',()=>{modal.innerHTML='';pending=null})
 modal.addEventListener('click',e=>{if(e.target===modal){let b=modal.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom){closeDialog();pending=null}}})
 async function api(path,method='GET',data){
+ if(cloud)return cloud.api(path,method,data,user?.id)
  if(location.protocol==='file:')throw Error('계정과 보관함은 Start.cmd로 실행해 주세요.');const raw=data instanceof Blob
  const res=await fetch('/api/'+path,{method,headers:{'X-Studio':'1',...(raw?{}:{'Content-Type':'application/json'})},body:raw?data:JSON.stringify(data)})
  const out=await res.json()
@@ -36,7 +38,12 @@ function auth(create=false){
  <div class="switch">${create?'이미 계정이 있나요?':'처음 오셨나요?'} ${btn(create?'login':'signup',create?'로그인':'회원가입','','text')}</div></div>`)
  $('#auth').onsubmit=async e=>{
   e.preventDefault();let b=e.currentTarget.querySelector('.primary');b.disabled=true
-  try{user=await api(create?'signup':'login','POST',Object.fromEntries(new FormData(e.target)));account();closeDialog();toast(create?'가입이 완료됐어요.':'로그인했어요.');let cb=pending;pending=null;if(cb)await cb();else if(page==='library')await library()}
+  try{const signed=await api(create?'signup':'login','POST',Object.fromEntries(new FormData(e.target)))
+   if(signed.verify){
+    dialog('<div class="pad"><h2>이메일을 확인해 주세요</h2><p>받은 메일에서 가입을 확인한 뒤 로그인하세요. 이미 가입한 경우 바로 로그인할 수 있어요.</p>'+btn('login','로그인','','primary wide')+'</div>')
+    return
+   }
+   user=signed;account();closeDialog();toast(create?'가입이 완료됐어요.':'로그인했어요.');let cb=pending;pending=null;if(cb)await cb();else if(page==='library')await library()}
   catch(err){if($('.error'))$('.error').textContent=err.message;else toast(err.message)}finally{b.disabled=false}
  }
 }
@@ -60,7 +67,7 @@ function guide(){
  ${[['어떤 파일을 불러올 수 있나요?','PC에서 녹화한 MP4 또는 WebM 중 브라우저에서 재생할 수 있는 영상을 선택하세요. 용량은 8GB까지 지원합니다. 롤 리플레이(.rofl)는 미리 동영상으로 녹화해야 합니다. Windows 게임 자동 녹화 앱은 아직 제공되지 않아요.'],
  ['명장면은 어떻게 찾나요?','녹화본을 구간별로 살펴보고 화면 변화가 큰 시점을 중심으로 추천합니다. 멀티킬이나 갱킹을 판정하는 기능은 아직 없어요. 놓친 장면은 영상에서 원하는 위치로 이동해 직접 추가할 수 있습니다.'],
  ['영상 편집과 음악은 어떻게 설정하나요?','편집 스타일과 목표 길이를 선택하세요. 음원을 추가하면 배경음악을 섞습니다. 사용 권한이 있는 파일을 선택해 주세요. 내보내기 중에는 이 탭을 화면에 유지하세요.'],
- ['영상을 어디에 저장하나요?','파일을 열면 이 브라우저에서 편집합니다. 로그인 후 보관함 저장을 누른 영상만 이 PC의 서버에 전송됩니다. 원본과 완성본은 각각 저장할 수 있으며 직접 삭제할 때까지 유지됩니다.'],
+ ['영상을 어디에 저장하나요?',cloud?'파일을 열면 브라우저에서 편집합니다. 보관함에 저장을 누르면 영상과 썸네일을 Supabase 비공개 저장소에 전송합니다. 파일당 최대 50MB까지 저장할 수 있습니다. 큰 파일은 PC에 내려받으세요.':'파일을 열면 이 브라우저에서 편집합니다. 로그인 후 보관함 저장을 누른 영상만 이 PC의 서버에 전송됩니다. 원본과 완성본은 각각 저장할 수 있으며 직접 삭제할 때까지 유지됩니다.'],
  ['영상과 사진을 받으려면 가입해야 하나요?','회원가입 없이도 편집과 다운로드가 가능합니다. 계정은 영상 보관함을 이용할 때 필요합니다.']].map(([t,d],i)=>`<details ${!i?'open':''}><summary>${t}${icon('ChevronDown')}</summary><p>${d}</p></details>`).join('')}${btn('make','매드무비 만들기','Upload','primary')}</section>`
 }
 function empty(ic,t,d,buttons){return `<div class="empty">${icon(ic,42)}<h2>${t}</h2><p>${d}</p><div class="row">${buttons}</div></div>`}
@@ -68,19 +75,24 @@ async function library(){
  main.innerHTML=`<section class="wrap page"><div class="eyebrow"><i></i> MY LIBRARY</div><div class="sectionHead"><h1>내 보관함</h1>${user?btn('make','영상 추가','Plus','primary'):''}</div><div id="collection">불러오는 중…</div></section>`
  const body=$('#collection')
  if(!user){body.innerHTML=empty('Lock','내 영상을 한곳에','로그인하면 저장한 영상과 썸네일을 다시 볼 수 있어요.',btn('login','로그인','','primary')+btn('signup','회원가입'));return}
- videos=await api('videos');if(!body.isConnected)return
+ let rows
+ try{rows=await api('videos')}catch(e){if(body.isConnected)body.innerHTML=empty('Info','목록을 불러오지 못했어요',esc(e.message),btn('retry','다시 시도','RefreshCw','primary'));return}
+ if(!body.isConnected)return
+ videos=rows
  if(!videos.length){body.innerHTML=empty('FolderOpen','아직 저장된 영상이 없어요','첫 플레이 영상을 불러와 매드무비를 만들어 보세요.',btn('make','영상 불러오기','Upload','primary'));return}
  body.innerHTML='<div class="sectionHead filters"><div class="row">'+['전체','매드무비','원본'].map((t,i)=>btn('filter',t,'',i?'pill':'pill active','data-i="'+i+'"')).join('')+'</div><input type="search" id="search" placeholder="제목, 챔피언 검색" aria-label="영상 검색"></div><div class="list"></div>'
  $('#search').oninput=drawList;drawList()
 }
 function drawList(){
  const s=$('#search').value.trim().toLowerCase(),kind=['','edit','original'][$('.filters .active').dataset.i]
- $('.list').innerHTML=videos.filter(v=>(!kind||v.kind===kind)&&(v.title+' '+v.champ).toLowerCase().includes(s)).map(v=>`<article><button class="poster" data-op="watch" data-id="${v.id}">${v.cover?'<img src="./api/videos/'+v.id+'/poster" alt="">':icon('Film',38)}<span>${clock(v.seconds)}</span></button><div class="sectionHead"><button class="filename" data-op="watch" data-id="${v.id}">${esc(v.title)}</button>${btn('watch','','Ellipsis','circle','aria-label="영상 관리" data-id="'+v.id+'"')}</div><p>${v.kind==='edit'?'매드무비':'원본'} · ${new Date(v.created).toLocaleDateString('ko-KR')} · ${(v.size/1048576).toFixed(1)} MB</p></article>`).join('')||'<p>조건에 맞는 영상이 없어요.</p>'
+ $('.list').innerHTML=videos.filter(v=>(!kind||v.kind===kind)&&(v.title+' '+v.champ).toLowerCase().includes(s)).map(v=>`<article><button class="poster" data-op="watch" data-id="${v.id}">${v.cover?'<img loading="lazy" src="'+esc(v.poster||('/api/videos/'+v.id+'/poster'))+'" alt="">':icon('Film',38)}<span>${clock(v.seconds)}</span></button><div class="sectionHead"><button class="filename" data-op="watch" data-id="${v.id}">${esc(v.title)}</button>${btn('watch','','Ellipsis','circle','aria-label="영상 관리" data-id="'+v.id+'"')}</div><p>${v.kind==='edit'?'매드무비':'원본'} · ${new Date(v.created).toLocaleDateString('ko-KR')} · ${(v.size/1048576).toFixed(1)} MB</p></article>`).join('')||'<p>조건에 맞는 영상이 없어요.</p>'
 }
-function watch(id){
- const v=videos.find(v=>v.id===id),src='/api/videos/'+id,tag='data-id="'+id+'"'
- dialog(`<video controls autoplay playsinline src="${src}"></video><div class="pad"><h2>${esc(v.title)}</h2><p>${esc(v.champ)} ${esc(v.style)} · ${clock(v.seconds)}</p>
- <div class="row wrapbtn"><a href="${src}?download" download="${esc(v.title)}.${v.format}" class="primary">${icon('Download')} 영상</a>${v.cover?'<a href="'+src+'/poster" download="cover.jpg" class="outline">썸네일</a>':''}
+async function watch(id){
+ const v=videos.find(v=>v.id===id),src=cloud?await cloud.url(v):'/api/videos/'+id,tag='data-id="'+id+'"'
+ const [videoLink,posterLink]=cloud?await Promise.all([cloud.url(v,false,true),v.cover?cloud.url(v,true,true):'']):[src+'?download',src+'/poster']
+ if(cloud&&(!user||user.id!==v.user_id||page!=='library'))return
+ dialog(`<video controls autoplay playsinline src="${esc(src)}"></video><div class="pad"><h2>${esc(v.title)}</h2><p>${esc(v.champ)} ${esc(v.style)} · ${clock(v.seconds)}</p>
+ <div class="row wrapbtn"><a href="${esc(videoLink)}" download="${esc(v.title)}.${v.format}" class="primary">${icon('Download')} 영상</a>${v.cover?'<a href="'+esc(posterLink)+'" download="cover.jpg" class="outline">썸네일</a>':''}
  ${btn('reedit','편집','Scissors','outline',tag)}${btn('rename','','SquarePen','circle',tag+' aria-label="이름 변경"')}${btn('delete','','Trash2','circle danger',tag+' aria-label="삭제"')}</div></div>`,'large')
 }
 async function op(a,b){
@@ -97,9 +109,10 @@ async function op(a,b){
  case 'preview':preview(i);break
  case 'next':case 'prev':preview((Number(modal.dataset.i)+(a==='next'?1:3))%4);break
  case 'choose':selected=i;closeDialog();location.hash='make';break
- case 'privacy':dialog('<div class="pad"><h2>개인정보 안내</h2><p>이 PC의 서버에 이메일, 닉네임, 해시 처리한 비밀번호를 저장합니다. 로그인 쿠키의 유효기간은 7일입니다.</p><p>보관함에 저장한 영상은 로그인한 계정에서만 열 수 있습니다. 보관함에서 삭제하면 이 서버의 영상과 썸네일도 삭제됩니다. 별도로 다운로드한 파일은 유지됩니다.</p></div>');break
+ case 'privacy':if(cloud){dialog('<div class="pad"><h2>개인정보 안내</h2><p>회원 인증과 닉네임 관리는 Supabase Auth를 사용합니다. 공용 PC에서는 사용 후 로그아웃해 주세요.</p><p>선택한 영상과 썸네일은 저장을 누를 때만 Supabase 비공개 저장소로 전송됩니다. 보관함에서 삭제하면 클라우드 파일과 목록이 삭제됩니다. 다운로드한 파일은 유지됩니다.</p></div>');break}dialog('<div class="pad"><h2>개인정보 안내</h2><p>이 PC의 서버에 이메일, 닉네임, 해시 처리한 비밀번호를 저장합니다. 로그인 쿠키의 유효기간은 7일입니다.</p><p>보관함에 저장한 영상은 로그인한 계정에서만 열 수 있습니다. 보관함에서 삭제하면 이 서버의 영상과 썸네일도 삭제됩니다. 별도로 다운로드한 파일은 유지됩니다.</p></div>');break
  case 'filter':$('.filters .active').classList.remove('active');b.classList.add('active');drawList();break
- case 'watch':watch(id);break
+ case 'watch':await watch(id);break
+ case 'retry':await library();break
  case 'delete':dialog('<div class="pad"><h2>영상을 삭제할까요?</h2><p>보관함의 영상과 썸네일을 복구할 수 없어요.</p><div class="row">'+btn('close','취소')+btn('erase','삭제','Trash2','red','data-id="'+id+'"')+'</div></div>');break
  case 'erase':await api('videos/'+id,'DELETE');closeDialog();await library();toast('영상이 삭제됐어요.');break
  case 'rename':dialog('<div class="pad"><h2>제목 변경</h2><input id="rename" maxlength="80" value="'+esc(videos.find(v=>v.id===id).title)+'">'+btn('change','저장','','primary wide','data-id="'+id+'"')+'</div>');break
@@ -124,4 +137,5 @@ function route(){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-op]');if(b&&!b.disabled)op(b.dataset.op,b).catch(err=>toast(err.message))})
 window.onhashchange=route
 window.onbeforeunload=e=>{if(busy){e.preventDefault();e.returnValue=''}}
+if(cloud)window.addEventListener('storage',e=>{if(e.key?.startsWith('sb-')&&e.key.endsWith('-auth-token')&&!busy){api('me').then(u=>{if(u?.id!==user?.id){user=u;videos=[];closeDialog();account();if(page==='library')library();if(sourceId){resetMedia();maker()}}}).catch(()=>{})}})
 if(location.protocol==='file:'){account();route();toast('계정과 보관함은 Start.cmd로 실행해 주세요.')}else api('me').then(u=>user=u).catch(()=>toast('서버 연결을 확인해 주세요.')).finally(()=>{account();route()})

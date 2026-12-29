@@ -94,7 +94,7 @@ function recommend(){
 async function openMedia(blob,record=null){
  if(blob&&(!/\.(mp4|webm)$/i.test(blob.name)||!blob.size||blob.size>8*1024**3))throw Error('8GB 이하의 MP4 또는 WebM 녹화 영상을 선택해 주세요.')
  resetMedia();file=blob||record;sourceId=record?.id||''
- objectURL=blob?URL.createObjectURL(blob):'/api/videos/'+sourceId
+ objectURL=blob?URL.createObjectURL(blob):cloud?await cloud.url(record):'/api/videos/'+sourceId
  $('.drop').hidden=true;$('#hint').hidden=true;$('#result').hidden=true;$('#result').innerHTML=''
  $('[data-op=replace]').hidden=false
  const editor=$('.editor')
@@ -109,16 +109,18 @@ async function openMedia(blob,record=null){
  <div class="pair"><label>닉네임<input id="nick" maxlength="24" value="${esc(user?.name)}" placeholder="Riot ID"></label><label>챔피언<input id="champ" maxlength="45" value="${esc(record?.champ)}" placeholder="아칼리, 야스오"></label></div>
  <label>썸네일 문구<input id="headline" maxlength="40" placeholder="나의 하이라이트"></label>
  <div class="option"><div class="label">편집 스타일</div><div class="choices">${presets.map((p,i)=>`<button data-op="preset" data-i="${i}" class="mini ${i===selected?'active':''}" style="${art(i)}"><span class="art"></span><span class="shade"></span>${p[0]}</button>`).join('')}</div></div>
+ ${cloud?'<label class="option">내보내기 설정<select id="bitrate"><option value="cloud">보관함용 · 50MB 이내 목표</option><option value="local">고화질 · PC 다운로드용</option></select></label>':''}
  <div class="pair"><label>목표 길이<select id="length"><option value="60">1분</option><option value="90" selected>1분 30초</option><option value="120">2분</option><option value="180">3분</option></select></label>
  <label>출력 해상도<select id="quality"><option value="1080">1080p</option><option value="720">720p</option></select></label></div>
  <label>배경음악 추가 (선택)<input type="file" accept="audio/*" id="music" class="bgm"></label>
  <div class="pair"><label>게임 소리<input type="range" id="volume" value="75" aria-label="게임 소리"></label><label>음악 볼륨<input type="range" id="musicVol" value="40" aria-label="음악 볼륨"></label></div>
  ${btn('export','매드무비 제작','WandSparkles','primary wide')}
- ${blob?btn('saveOriginal','원본만 보관함에 저장','Save','outline wide option'):''}
+ ${cloud?'<p class="option">보관함은 파일당 50MB까지 저장돼요. 더 큰 영상도 PC에서 편집하고 내려받을 수 있어요.</p>':''}
+ ${blob&&(!cloud||blob.size<=cloud.limit)?btn('saveOriginal','원본만 보관함에 저장','Save','outline wide option'):''}
  <p>현재 탭에서 편집해요. 녹화본이 목표보다 짧으면 원본 길이만큼 사용해요.</p></div>`
  job('영상 확인 중')
  try{
-  const v=$('#source'),ready=once(v,'loadeddata');v.src=objectURL;await ready
+  const v=$('#source'),ready=once(v,'loadeddata');if(cloud&&sourceId)v.crossOrigin='anonymous';v.src=objectURL;await ready
   if(!Number.isFinite(v.duration)){v.currentTime=1e10;await once(v,'seeked')}
   duration=v.duration
   if(!Number.isFinite(duration)||duration<.5||!v.videoWidth)throw Error('재생 가능한 영상 파일을 선택해 주세요.')
@@ -148,6 +150,11 @@ async function saveVideo(kind,el){
  const jpg=await jpeg()
  job('보관함에 저장 중');$('#job').scrollIntoView({block:'center'})
  try{
+  if(cloud){
+   const controller=activeUpload=new AbortController()
+   await cloud.save(user.id,query,obj,jpg,n=>job('클라우드에 저장 중',n),controller.signal)
+   el.disabled=true;el.textContent='보관함에 저장됨';toast('내 보관함에 저장했어요.');return
+  }
   const id=await new Promise((resolve,reject)=>{
    let x=activeUpload=new XMLHttpRequest()
    x.open('POST','/api/videos?'+query);x.setRequestHeader('X-Studio','1');x.responseType='json'

@@ -1,0 +1,120 @@
+import {createClient} from '@supabase/supabase-js'
+
+// Public project identifiers only. PostgreSQL + Storage policies enforce ownership.
+const project='https://fctmimpvutcvzlnwzqtc.supabase.co'
+const publishable='sb_publishable_bG4xKWnUurbLt7GzecMoyQ_GZHyZVAU'
+const client=createClient(project,publishable)
+const bucket='mad-library', files=client.storage.from(bucket), limit=50000000
+const table=()=>client.from('mad_videos')
+const profile=u=>u?{id:u.id,email:u.email,name:String(u.user_metadata?.name||u.email.split('@')[0]).slice(0,24)}:null
+function check(res,fallback='보관함에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.'){
+ if(res.error){
+  const message={
+   invalid_credentials:'이메일 또는 비밀번호를 확인해 주세요.',
+   email_not_confirmed:'메일에서 가입을 확인한 뒤 다시 로그인해 주세요.',
+   email_address_not_authorized:'현재 초대된 테스트 이메일만 인증할 수 있어요. 관리자에게 문의해 주세요.',
+   user_already_exists:'등록된 이메일이에요. 로그인해 주세요.',
+   weak_password:'더 안전한 비밀번호를 입력해 주세요.',
+   over_email_send_rate_limit:'인증 메일 발송 한도를 초과했어요. 잠시 후 다시 시도해 주세요.',
+   over_request_rate_limit:'요청이 많아요. 잠시 후 다시 시도해 주세요.',
+   email_address_invalid:'사용할 수 있는 이메일 주소인지 확인해 주세요.'
+  }[res.error.code]
+  throw Error(message||fallback)
+ }
+ return res.data
+}
+async function session(expected){
+ const s=check(await client.auth.getSession()).session
+ if(!s||s.user.id!==expected)throw Error('로그인 상태가 변경됐어요. 새로고침 후 다시 시도해 주세요.')
+ return s
+}
+const key=(v,cover=false)=>v.user_id+'/'+v.id+'.'+(cover?'jpg':v.format)
+async function api(path,method,data,expected){
+ if(path==='me'){
+  const s=check(await client.auth.getSession()).session
+  if(!s)return null
+  return profile(check(await client.auth.getUser(),'다시 로그인해 주세요.').user)
+ }
+ if(path==='signup'||path==='login'){
+  const address={email:data.email.trim(),password:data.password}
+  if(path==='signup'&&!data.name?.trim())throw Error('닉네임을 입력해 주세요.')
+  const response=path==='signup'
+   ?await client.auth.signUp({...address,options:{data:{name:data.name.trim()},emailRedirectTo:'https://lolmmm.vercel.app/'}})
+   :await client.auth.signInWithPassword(address)
+  const signed=check(response,'인증하지 못했어요. 이메일과 비밀번호를 확인해 주세요.')
+  return signed.session?profile(signed.user):{verify:true}
+ }
+ if(path==='logout'){check(await client.auth.signOut({scope:'local'}),'로그아웃에 실패했어요.');return true}
+ await session(expected)
+ if(path==='videos'&&method==='GET'){
+  const rows=check(await table().select('*').eq('user_id',expected).order('created',{ascending:false}))
+  if(!rows.length)return []
+  const signed=await files.createSignedUrls(rows.map(r=>key(r,true)),1800)
+  const urls=new Map((signed.data||[]).map(o=>[o.path,o.signedUrl]))
+  return rows.map(v=>({...v,cover:!!urls.get(key(v,true)),poster:urls.get(key(v,true))}))
+ }
+ const id=path.split('/')[1]
+ if(!id)throw Error('잘못된 영상입니다.')
+ if(method==='PATCH'){
+  const title=data.title.trim()
+  if(!title||title.length>80)throw Error('제목을 1~80자로 입력해 주세요.')
+  check(await table().update({title}).eq('id',id).eq('user_id',expected).select('id').single())
+  return true
+ }
+ if(method==='DELETE'){
+  const v=check(await table().select('id,format,user_id').eq('id',id).eq('user_id',expected).single())
+  check(await files.remove([key(v),key(v,true)]),'파일 삭제를 마치지 못했어요. 다시 시도해 주세요.')
+  check(await table().delete().eq('id',id).eq('user_id',expected))
+  return true
+ }
+ throw Error('지원하지 않는 요청이에요.')
+}
+async function url(v,cover=false,download=false){
+ await session(v.user_id)
+ const opts=download?{download:cover?'cover.jpg':'mad-movie.'+v.format}:{}
+ return check(await files.createSignedUrl(key(v,cover),download?120:3600,opts),'파일을 열지 못했어요. 다시 시도해 주세요.').signedUrl
+}
+function upload(path,body,mime,s,onProgress,signal){
+ return new Promise((ok,no)=>{
+  const x=new XMLHttpRequest()
+  x.open('POST',project+'/storage/v1/object/'+bucket+'/'+path)
+  x.setRequestHeader('apikey',publishable)
+  x.setRequestHeader('Authorization','Bearer '+s.access_token)
+  x.setRequestHeader('Content-Type',mime)
+  x.setRequestHeader('x-upsert','false')
+  x.timeout=300000
+  x.upload.onprogress=e=>onProgress(e.loaded/body.size)
+  x.onload=()=>x.status>=200&&x.status<300?ok():no(Error('파일을 저장하지 못했어요. 용량과 로그인 상태를 확인해 주세요.'))
+  x.onerror=x.ontimeout=()=>no(Error('전송에 실패했어요. 연결을 확인해 주세요.'))
+  x.onabort=()=>no(Error('저장을 취소했어요.'))
+  signal.throwIfAborted()
+  signal.addEventListener('abort',()=>x.abort(),{once:true})
+  x.send(body)
+ })
+}
+async function save(expected,query,blob,poster,onProgress,signal){
+ if(blob.size>limit)throw Error('보관함은 파일당 50MB까지 지원해요. 더 짧게 편집하거나 PC에 다운로드하세요.')
+ const s=await session(expected)
+ const head=new Uint8Array(await blob.slice(0,12).arrayBuffer())
+ const format=String.fromCharCode(...head.slice(4,8))==='ftyp'?'mp4':head[0]===26&&head[1]===69&&head[2]===223&&head[3]===163?'webm':null
+ if(!format)throw Error('MP4 또는 WebM 영상을 확인해 주세요.')
+ const row={id:crypto.randomUUID(),title:query.get('title'),champ:query.get('champ'),style:query.get('style'),kind:query.get('kind'),format,seconds:Number(query.get('seconds')),size:blob.size}
+ const v={...row,user_id:expected},paths=[key(v),key(v,true)]
+ let inserting=false
+ try{
+  await upload(paths[0],blob,'video/'+format,s,n=>onProgress(n*92),signal)
+  await upload(paths[1],poster,'image/jpeg',s,n=>onProgress(92+n*6),signal)
+  await session(expected);signal.throwIfAborted()
+  inserting=true
+  const result=await table().insert(row)
+  if(result.error){
+   if(result.status>0&&result.status<500)inserting=false
+   check(result,'영상 정보를 저장하지 못했어요. 보관함을 확인해 주세요.')
+  }
+  onProgress(100)
+ }catch(e){
+  if(!inserting)await files.remove(paths).catch(()=>{})
+  throw e
+ }
+}
+globalThis.madCloud={api,save,url,limit}

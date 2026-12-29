@@ -5,7 +5,7 @@ const nodes=new Map()
 const document={querySelector(k){if(!nodes.has(k))nodes.set(k,{innerHTML:'',dataset:{},classList:{add(){},remove(){}},showModal(){},addEventListener(){},close(){},value:'90'});return nodes.get(k)},querySelectorAll(){return []},addEventListener(){}}
 const env=vm.createContext({document,console,window:{scrollTo(){}},location:{hash:'',protocol:'file:'},clearTimeout(){},setTimeout(){},assert})
 for(const file of ['icons','media','render','app'])vm.runInContext(readFileSync('public/'+file+'.js','utf8'),env,{filename:file})
-vm.runInContext(`
+await vm.runInContext(`(async()=>{
 assert.match(main.innerHTML,/IMPACT/);assert.match(main.innerHTML,/CINEMATIC/)
 auth(true);assert.match(modal.innerHTML,/nickname/)
 auth(false);assert.match(modal.innerHTML,/current-password/)
@@ -22,7 +22,7 @@ for(const d of [4,61,90,150,300,3600]){
  }
 }
 videos=[{id:'x',title:'<img onerror=x>',champ:'',seconds:10,format:'mp4'}]
-watch('x');assert.ok(!modal.innerHTML.includes('<img onerror'))
+await watch('x');assert.ok(!modal.innerHTML.includes('<img onerror'))
 console.log('PASS: home, account forms, styles, guide, upload, segment bounds, output escaping')
-`,env)
+})()`,env)
 

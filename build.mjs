@@ -1,0 +1,8 @@
+import {cp,readFile,writeFile} from 'node:fs/promises'
+import {build} from 'esbuild'
+await cp('public','dist',{recursive:true})
+await build({entryPoints:['cloud.mjs'],outfile:'dist/cloud.js',bundle:true,format:'iife',platform:'browser',target:'es2022',minify:true})
+const page=await readFile('public/index.html','utf8')
+const inject='<script src="./icons.js">'
+if(!page.includes(inject))throw Error('Missing client entry')
+await writeFile('dist/index.html',page.replace(inject,'<script src="./cloud.js"></script>'+inject))
