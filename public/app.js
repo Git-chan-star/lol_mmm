@@ -109,7 +109,7 @@ async function op(a,b){
  case 'preview':preview(i);break
  case 'next':case 'prev':preview((Number(modal.dataset.i)+(a==='next'?1:3))%4);break
  case 'choose':selected=i;closeDialog();location.hash='make';break
- case 'privacy':if(cloud){dialog('<div class="pad"><h2>개인정보 안내</h2><p>회원 인증과 닉네임 관리는 Supabase Auth를 사용합니다. 공용 PC에서는 사용 후 로그아웃해 주세요.</p><p>선택한 영상과 썸네일은 저장을 누를 때만 Supabase 비공개 저장소로 전송됩니다. 보관함에서 삭제하면 클라우드 파일과 목록이 삭제됩니다. 다운로드한 파일은 유지됩니다.</p></div>');break}dialog('<div class="pad"><h2>개인정보 안내</h2><p>이 PC의 서버에 이메일, 닉네임, 해시 처리한 비밀번호를 저장합니다. 로그인 쿠키의 유효기간은 7일입니다.</p><p>보관함에 저장한 영상은 로그인한 계정에서만 열 수 있습니다. 보관함에서 삭제하면 이 서버의 영상과 썸네일도 삭제됩니다. 별도로 다운로드한 파일은 유지됩니다.</p></div>');break
+ case 'privacy':if(cloud){dialog('<div class="pad"><h2>개인정보 안내</h2><p>회원 인증과 닉네임 관리는 Supabase Auth를 사용합니다. 공용 PC에서는 사용 후 로그아웃해 주세요.</p><p>선택한 영상과 썸네일은 저장을 누를 때만 Supabase 비공개 저장소로 전송됩니다. 보관함에서 삭제하면 클라우드 파일과 목록이 삭제됩니다. 다운로드한 파일은 유지됩니다.</p><p>Vercel Web Analytics로 방문자 수와 페이지 조회수를 집계합니다. 이메일, 닉네임, 영상 파일은 방문 통계에 포함하지 않습니다.</p></div>');break}dialog('<div class="pad"><h2>개인정보 안내</h2><p>이 PC의 서버에 이메일, 닉네임, 해시 처리한 비밀번호를 저장합니다. 로그인 쿠키의 유효기간은 7일입니다.</p><p>보관함에 저장한 영상은 로그인한 계정에서만 열 수 있습니다. 보관함에서 삭제하면 이 서버의 영상과 썸네일도 삭제됩니다. 별도로 다운로드한 파일은 유지됩니다.</p></div>');break
  case 'filter':$('.filters .active').classList.remove('active');b.classList.add('active');drawList();break
  case 'watch':await watch(id);break
  case 'retry':await library();break

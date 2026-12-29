@@ -1,4 +1,5 @@
 import {createClient} from '@supabase/supabase-js'
+import {inject} from '@vercel/analytics'
 
 // Public project identifiers only. PostgreSQL + Storage policies enforce ownership.
 const project='https://fctmimpvutcvzlnwzqtc.supabase.co'
@@ -118,3 +119,13 @@ async function save(expected,query,blob,poster,onProgress,signal){
  }
 }
 globalThis.madCloud={api,save,url,limit}
+
+// Supabase confirmation links may contain credentials in the query or fragment.
+if(__VERCEL_ANALYTICS__)inject({
+ ...__VERCEL_ANALYTICS__,
+ mode:'production',
+ beforeSend(event){
+  const {origin,pathname}=new URL(event.url,location.origin)
+  return {...event,url:origin+pathname}
+ }
+})
