@@ -4,6 +4,7 @@ function maker(){
  main.innerHTML=`<section class="wrap page"><div class="eyebrow"><i></i> STUDIO</div><div class="sectionHead"><h1>매드무비 만들기</h1><button class="subtle" data-op="replace" hidden>다른 영상 선택</button></div>
  <input id="pick" type="file" accept="video/mp4,video/webm,.mp4,.webm" hidden>
  <div class="drop">${icon('CloudUpload',50)}<h2>플레이 영상을 여기에 놓으세요</h2><p>PC에 녹화한 롤 플레이 영상을 선택하세요.</p>${btn('pick','영상 선택하기','Upload','primary')}<div class="note">MP4 · WebM &nbsp; / &nbsp; 최대 8GB</div></div>
+ <div class="rec-entry"><span>녹화한 영상이 아직 없나요?</span>${btn('recorder','Windows 녹화 앱 다운로드','Download','text')}</div>
  <div id="job" hidden><div class="sectionHead"><b id="status"></b>${btn('stop','취소','','text')}</div><progress max="100"></progress><p id="detail"></p></div><div id="result" hidden></div>
  <div class="editor" hidden></div>
  <p class="note" id="hint" style="margin-top:24px">${icon('Lock',16)} 보관함에 저장하기 전까지 영상은 브라우저에서만 처리돼요.</p></section>`

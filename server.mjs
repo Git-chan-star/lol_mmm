@@ -67,7 +67,7 @@ function file(req,res,path,type,privateFile=false,attachment=''){
  if(req.method==='HEAD')return res.end()
  const input=createReadStream(path,{start:a,end:b});res.once('close',()=>input.destroy());input.on('error',()=>res.destroy()).pipe(res)
 }
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.webp':'image/webp','.svg':'image/svg+xml','.wav':'audio/wav'}
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.webp':'image/webp','.svg':'image/svg+xml','.wav':'audio/wav','.zip':'application/zip'}
 async function route(req,res){
  const host=req.headers.host,method=req.method
  if(!['127.0.0.1:'+port,'localhost:'+port].includes(host))bad('잘못된 주소입니다.',403)

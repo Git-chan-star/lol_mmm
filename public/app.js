@@ -48,12 +48,25 @@ function auth(create=false){
  }
 }
 function cards(){return presets.map(([title,ko,desc],i)=>`<button class="cover" style="${art(i)}" data-op="preview" data-i="${i}" aria-label="${ko} 편집 스타일 보기"><span class="art"></span><span class="shade"></span><span class="corner">${icon('Play',15)}</span><span class="caption"><strong>${title}</strong><small>${desc}</small></span></button>`).join('')}
+const recorderFile='MadMovieRecorder-0_1_0-x64.zip'
+function recorderInfo(){
+ dialog(`<div class="pad rec-info">
+ <div class="eyebrow"><i></i> WINDOWS 11 · x64</div>
+ <h2>자동 녹화 앱 <small>베타 0.1</small></h2>
+ <p>롤 게임 창이 열리면 녹화를 시작하고 창이 닫히면 MP4로 저장해요. 마이크와 바탕화면은 녹화하지 않아요.</p>
+ <ol><li>압축을 풀고 <b>MadMovieRecorder.exe</b>를 실행하세요.</li>
+ <li><b>3초 녹화 테스트</b>로 화면을 확인하고 <b>자동 녹화 켜기</b>를 선택하세요.</li>
+ <li>게임 종료 후 <b>예</b>를 누르고 열린 폴더의 MP4를 편집기에 끌어다 놓으세요.</li></ol>
+ <a class="primary wide" href="./${recorderFile}" download>${icon('Download')} Windows용 ZIP 다운로드</a>
+ <p class="release-note">코드 서명 전인 테스트 버전이라 Windows에서 게시자 확인 경고가 뜰 수 있어요. 실제 게임 녹화는 검증 중이에요. 먼저 연습 모드에서 화면과 소리를 확인하세요.</p>
+ <a class="subtle" href="https://github.com/Git-chan-star/lol_mmm/tree/main/recorder" rel="noopener noreferrer" target="_blank">소스 코드와 사용 안내 ${icon('ChevronRight',16)}</a></div>`,'recorder')
+}
 function home(){
  main.innerHTML=`<section class="hero"><div class="wrap splash">
  <div class="eyebrow"><i></i> LEAGUE OF LEGENDS</div>
  <h1>나의 플레이,<br><em>한 편의 매드무비.</em></h1>
  <p>플레이 영상 하나로 명장면 선택부터 편집, 썸네일까지.</p>
- <div class="row actions">${btn('make','매드무비 만들기','Upload','primary')}${btn('how','사용 방법','CirclePlay','glass')}</div>
+ <div class="row actions">${btn('make','매드무비 만들기','Upload','primary')}${btn('recorder','녹화 앱 다운로드','Download','glass')}</div>
  </div></section>
  <section class="wrap gallery"><div class="sectionHead"><h2>편집 스타일</h2><button class="subtle" data-op="compare">스타일 비교 ${icon('ChevronRight',17)}</button></div>
  <div class="cards">${cards()}</div></section>
@@ -64,11 +77,12 @@ function preview(i){let [title,ko,desc,c,pos,more]=presets[i];dialog(`<div class
 function guide(){
  main.innerHTML=`<section class="wrap page guide"><div class="eyebrow"><i></i> GUIDE</div><h1>이용 가이드</h1>
  
- ${[['어떤 파일을 불러올 수 있나요?','PC에서 녹화한 MP4 또는 WebM 중 브라우저에서 재생할 수 있는 영상을 선택하세요. 용량은 8GB까지 지원합니다. 롤 리플레이(.rofl)는 미리 동영상으로 녹화해야 합니다. Windows 게임 자동 녹화 앱은 아직 제공되지 않아요.'],
+ ${[['어떤 파일을 불러올 수 있나요?','PC에서 녹화한 MP4 또는 WebM 중 브라우저에서 재생할 수 있는 영상을 선택하세요. 용량은 8GB까지 지원합니다. 롤 리플레이(.rofl)는 미리 동영상으로 녹화해야 합니다.'],
+ ['롤을 자동으로 녹화하려면 어떻게 하나요?','Windows 11 x64에서 녹화 앱의 압축을 풀고 실행한 다음 자동 녹화를 켜세요. 게임 창이 닫히면 동영상 폴더 아래 Mad Movie Recorder에 MP4가 저장됩니다. 예를 누르면 편집기와 폴더가 열려요. 아니요는 이번 파일을 삭제하고, 취소는 PC에 보관합니다. 최소화하면 트레이에서 실행되고 앱을 닫으면 녹화도 종료됩니다.'],
  ['명장면은 어떻게 찾나요?','녹화본을 구간별로 살펴보고 화면 변화가 큰 시점을 중심으로 추천합니다. 멀티킬이나 갱킹을 판정하는 기능은 아직 없어요. 놓친 장면은 영상에서 원하는 위치로 이동해 직접 추가할 수 있습니다.'],
  ['영상 편집과 음악은 어떻게 설정하나요?','편집 스타일과 목표 길이를 선택하세요. 음원을 추가하면 배경음악을 섞습니다. 사용 권한이 있는 파일을 선택해 주세요. 내보내기 중에는 이 탭을 화면에 유지하세요.'],
  ['영상을 어디에 저장하나요?',cloud?'파일을 열면 브라우저에서 편집합니다. 보관함에 저장을 누르면 영상과 썸네일을 Supabase 비공개 저장소에 전송합니다. 파일당 최대 50MB까지 저장할 수 있습니다. 큰 파일은 PC에 내려받으세요.':'파일을 열면 이 브라우저에서 편집합니다. 로그인 후 보관함 저장을 누른 영상만 이 PC의 서버에 전송됩니다. 원본과 완성본은 각각 저장할 수 있으며 직접 삭제할 때까지 유지됩니다.'],
- ['영상과 사진을 받으려면 가입해야 하나요?','회원가입 없이도 편집과 다운로드가 가능합니다. 계정은 영상 보관함을 이용할 때 필요합니다.']].map(([t,d],i)=>`<details ${!i?'open':''}><summary>${t}${icon('ChevronDown')}</summary><p>${d}</p></details>`).join('')}${btn('make','매드무비 만들기','Upload','primary')}</section>`
+ ['영상과 사진을 받으려면 가입해야 하나요?','회원가입 없이도 편집과 다운로드가 가능합니다. 계정은 영상 보관함을 이용할 때 필요합니다.']].map(([t,d],i)=>`<details ${!i?'open':''}><summary>${t}${icon('ChevronDown')}</summary><p>${d}</p></details>`).join('')}<div class="row wrapbtn">${btn('make','매드무비 만들기','Upload','primary')}${btn('recorder','녹화 앱 다운로드','Download','outline')}</div></section>`
 }
 function empty(ic,t,d,buttons){return `<div class="empty">${icon(ic,42)}<h2>${t}</h2><p>${d}</p><div class="row">${buttons}</div></div>`}
 async function library(){
@@ -104,7 +118,7 @@ async function op(a,b){
  case 'profile':dialog(`<div class="pad"><h2>${esc(user.name)}</h2><p>${esc(user.email)}</p>${btn('logout','로그아웃','LogOut','outline wide')}</div>`);break
  case 'logout':if(sourceId&&page==='make'){if(busy){toast('작업이 끝난 뒤 로그아웃하세요.');return}resetMedia();maker()} await api('logout','POST',{});closeDialog();user=null;videos=[];account();if(page==='library')library();toast('로그아웃했어요.');break
  case 'make':location.hash='make';break
- case 'how':location.hash='guide';break
+ case 'recorder':recorderInfo();break
  case 'compare':dialog('<div class="pad"><h2>편집 스타일 비교</h2>'+presets.map((p,j)=>'<button data-op="choose" data-i="'+j+'" class="compare" style="'+art(j)+'"><b>'+p[0]+'</b>'+p[5]+'</button>').join('')+'</div>','large');break
  case 'preview':preview(i);break
  case 'next':case 'prev':preview((Number(modal.dataset.i)+(a==='next'?1:3))%4);break

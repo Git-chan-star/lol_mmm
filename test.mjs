@@ -21,6 +21,11 @@ const sign=async (path,u)=>(await req('/api/'+path,'POST','',u)).headers.get('se
 try{
  await start()
  for(let a of ['/','/media.js','/icons.js','/app.js','/render.js','/editor.css','/style.css','/art/hero.webp','/art/covers.webp'])await req(a)
+ const zip=await req('/MadMovieRecorder-0_1_0-x64.zip')
+ assert.equal(zip.headers.get('content-type'),'application/zip')
+ const bytes=Buffer.from(await zip.arrayBuffer())
+ assert.equal(bytes.readUInt32LE(0),0x04034b50)
+ assert.ok(bytes.includes(Buffer.from('MadMovieRecorder.exe')))
  await req('/data/mad.sqlite','GET','',undefined,404)
  await req('/api/videos','GET','',undefined,401)
  const a=await sign('signup',user)

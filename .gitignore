@@ -52,6 +52,11 @@ yarn-error.log*
 *.sqlite-*
 *.db
 *.zip
+!/public/MadMovieRecorder-*-x64.zip
+/recorder/*.exe
+/recorder/*.obj
+/recorder/*.res
+/recorder/*.ico
 *.mp4
 *.webm
 *.rofl

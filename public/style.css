@@ -97,7 +97,18 @@ label input,label select,#rename{margin-top:8px}#rename{margin:24px 0 16px}
 .page h1{font-size:2.55rem;margin:14px 0 30px}
 .empty{border:1px solid var(--edge);background:var(--panel);border-radius:18px;padding:90px 16px;text-align:center}
 .empty h2{margin:22px 0 8px}.empty .row{justify-content:center;margin-top:28px}
-.guide{max-width:920px}.guide .primary{margin-top:32px}
+.guide{max-width:920px}.guide .wrapbtn{margin-top:32px}
+dialog.recorder{width:min(520px,94%)}
+.rec-info h2{margin-top:20px;display:flex;align-items:center;gap:12px}
+.rec-info small{font:700 13px/1.2 Arial,sans-serif;letter-spacing:0;color:var(--accent);background:#c0ff3914;padding:5px 9px;border-radius:6px}
+.rec-info ol{list-style:none;padding:0;margin:0 0 25px;counter-reset:step}
+.rec-info li{counter-increment:step;position:relative;display:block;padding:0 0 0 35px;line-height:1.65;color:#d3d6de;margin:14px 0;word-break:keep-all}
+.rec-info li:before{content:counter(step);position:absolute;left:0;top:1px;width:24px;height:24px;text-align:center;color:var(--accent);border:1px solid #c0ff3950;border-radius:50%;font:700 13px/24px Arial}
+.rec-info .release-note{font-size:.85rem;margin:14px 0}
+.rec-info .wide{min-height:52px}
+.rec-entry{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;color:var(--dim);margin-top:18px;font-size:.94rem}
+.drop[hidden]+.rec-entry{display:none}
+@media(max-width:420px){.splash .actions{flex-wrap:wrap}.actions button{flex:auto}.rec-info li{font-size:14px}}
 details{border-bottom:1px solid var(--edge);padding:22px 4px}
 summary{cursor:pointer;list-style:none;font-size:1.12rem;font-weight:bold;display:flex;align-items:center;justify-content:space-between}
 details p{padding:16px 32px 0 0}details[open] summary svg{transform:rotate(180deg)}

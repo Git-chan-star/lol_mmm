@@ -7,6 +7,10 @@ const env=vm.createContext({document,console,window:{scrollTo(){}},location:{has
 for(const file of ['icons','media','render','app'])vm.runInContext(readFileSync('public/'+file+'.js','utf8'),env,{filename:file})
 await vm.runInContext(`(async()=>{
 assert.match(main.innerHTML,/IMPACT/);assert.match(main.innerHTML,/CINEMATIC/)
+assert.match(main.innerHTML,/녹화 앱 다운로드/)
+await op('recorder',{dataset:{}})
+assert.ok(modal.innerHTML.includes('href="./MadMovieRecorder-0_1_0-x64.zip" download'))
+assert.match(modal.innerHTML,/MadMovieRecorder\.exe/)
 auth(true);assert.match(modal.innerHTML,/nickname/)
 auth(false);assert.match(modal.innerHTML,/current-password/)
 for(let i=0;i<4;i++)preview(i)
