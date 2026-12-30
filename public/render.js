@@ -1,8 +1,8 @@
-function paint(ctx,player,ratio,left,right){
+function paint(ctx,player,ratio,left,right,hit){
  const {width:w,height:h}=ctx.canvas
- const u=Math.abs(ratio-.58),impact=Math.max(0,1-u*16)
+ const impact=Math.max(0,1-hit/.48)
  ctx.imageSmoothingQuality='high'
- draw(ctx,player,1+(selected===0?impact*.15:selected===1?.04*Math.sin(Math.PI*ratio):0))
+ draw(ctx,player,1+(selected===0?impact*.08:selected===1?.04*Math.sin(Math.PI*ratio):0))
  if(selected===0&&impact>.3){
   ctx.fillStyle='rgba(255,80,40,'+impact*.18+')';ctx.fillRect(0,0,w,h)
  }else if(selected===2&&(impact>.1||left<.18)){
@@ -51,9 +51,11 @@ async function renderMovie(preparedAudio=null){
   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
   rec.onerror=e=>{recordError=e.error||Error('영상을 출력할 수 없어요.')}
   const start=performance.now()
-  for(const [a,b] of cuts){
+  for(const cut of cuts){
+   const [a,b]=cut,beats=cut.scene?.hits.filter(t=>t>=a&&t<=b)||[(a+b)/2]
+   player.playbackRate=1
    ensure();await seek(player,a)
-   paint(ctx,player,0,0,b-a)
+   paint(ctx,player,0,0,b-a,Infinity)
    if(rec.state==='inactive'){rec.start(1000);bgm?.start()}else{await ac.resume();rec.resume()}
    await player.play();let prev=a,changed=performance.now()
    while(!player.ended&&player.currentTime<b){
@@ -62,9 +64,10 @@ async function renderMovie(preparedAudio=null){
     const t=player.currentTime,r=(t-a)/(b-a)
     if(t!==prev){prev=t;changed=performance.now()}
     if(performance.now()-changed>7000)throw Error('재생이 멈췄어요. 영상 형식을 확인해 주세요.')
-    const speed=selected===1&&r>.45&&r<.64?.72:1
+    const distance=Math.min(...beats.map(hit=>Math.abs(t-hit)))
+    const speed=selected===1&&distance<.95?.72:1
     if(player.playbackRate!==speed)player.playbackRate=speed
-    paint(ctx,player,r,t-a,b-t)
+    paint(ctx,player,r,t-a,b-t,distance)
     let pct=Math.min(99,Math.floor((elapsed+t-a)/total*100))
     job('매드무비 제작 중 · '+pct+'%',pct,'편집을 마칠 때까지 이 탭을 열어 두세요.')
     await wait(23)

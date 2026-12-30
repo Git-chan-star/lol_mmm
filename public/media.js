@@ -1,4 +1,4 @@
-let duration=0,cuts=[],sourceId='',stopped=false,posterArt=null,coverAt=0,exportUrl='',analysis=[],activeUpload=null
+let duration=0,cuts=[],sourceId='',stopped=false,posterArt=null,coverAt=0,exportUrl='',analysis=[],activeUpload=null,readCount=0,sampleCount=0
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 function maker(){
  main.innerHTML=`<section class="wrap page"><div class="eyebrow"><i></i> STUDIO</div><div class="sectionHead"><h1>매드무비 만들기</h1><button class="subtle" data-op="replace" hidden>다른 영상 선택</button></div>
@@ -57,42 +57,50 @@ function mark(){
 function takeFrame(v){posterArt=canvas(1920,1080);draw(posterArt.getContext('2d'),v);mark()}
 function jpeg(){return new Promise(ok=>$('#thumb').toBlob(ok,'image/jpeg',.91))}
 function drawCuts(){
- $('#clips').innerHTML=cuts.map(([a,b],i)=>`<div class="cut"><button data-op="jump" data-i="${i}" class="jump">${icon('Play',14)} ${clock(a)}</button><input aria-label="시작 초" type="number" step=".1" min="0" max="${duration}" value="${+a.toFixed(1)}" data-j="0" data-i="${i}"> ~ <input aria-label="종료 초" type="number" step=".1" min="0" max="${duration}" value="${+b.toFixed(1)}" data-j="1" data-i="${i}">${btn('remove','','X','circle','data-i="'+i+'" aria-label="구간 제외"')}</div>`).join('')||'원하는 시점으로 이동해 장면을 추가하세요.'
+ $('#clips').innerHTML=cuts.map(([a,b],i)=>`<div class="scene"><div class="why"><strong>${esc(cuts[i].scene?.title||"직접 지정")}</strong> ${cuts[i].scene?clock(cuts[i].scene.peak)+" · "+esc(cuts[i].scene.reason):""}</div><div class="cut"><button data-op="jump" data-i="${i}" class="jump">${icon('Play',14)} ${clock(a)}</button><input aria-label="시작 초" type="number" step=".1" min="0" max="${duration}" value="${+a.toFixed(1)}" data-j="0" data-i="${i}"> ~ <input aria-label="종료 초" type="number" step=".1" min="0" max="${duration}" value="${+b.toFixed(1)}" data-j="1" data-i="${i}">${btn('remove','','X','circle','data-i="'+i+'" aria-label="구간 제외"')}</div></div>`).join('')||'원하는 시점으로 이동해 장면을 추가하세요.'
+ $('[data-op=export]').disabled=!cuts.length
  $('#total').textContent=cuts.length+'개 구간 · '+clock(cuts.reduce((n,[a,b])=>n+b-a,0))
  $$('#clips input').forEach(input=>input.onchange=()=>{let t=+input.value,c=cuts[+input.dataset.i],j=+input.dataset.j
- if(input.value!==''&&t>=0&&t<=duration+.05&&(j?t>c[0]:t<c[1]))c[j]=Math.min(t,duration)
+ if(input.value!==''&&t>=0&&t<=duration+.05&&(j?t>c[0]:t<c[1])){c[j]=Math.min(t,duration);if(c.scene&&(c.scene.peak<c[0]||c.scene.peak>c[1]))delete c.scene}
  else toast('영상 안에서 시작과 종료 시간을 확인해 주세요.')
  drawCuts()})
 }
 function recommend(){
- let length=Number($('#length').value)
- if(duration<=length)cuts=[[0,duration]]
- else{
-  const count=Math.ceil(length/12),span=length/count
-  cuts=[]
-  for(const [t] of analysis){
-   const a=Math.max(0,Math.min(t-span*.58,duration-span))
-   if(cuts.every(([x,y])=>x>=a+span||y<=a))cuts.push([a,a+span])
-   if(cuts.length===count)break
-  }
-  if(cuts.length<count){
-   // Fill shortfalls from uncovered parts instead of looping the same fight.
-   let left=length-cuts.length*span
-   const sorted=cuts.slice().sort((a,b)=>a[0]-b[0])
-   let end=0
-   for(const [a,b] of [...sorted,[duration,duration]]){
-    const part=Math.min(left,a-end)
-    if(part>=2){cuts.push([end,end+part]);left-=part}
-    if(left<2)break
-    end=b
-   }
-  }
-  if(!cuts.length)cuts=[[0,length]]
-  cuts.sort((a,b)=>a[0]-b[0])
- }
+ cuts=Highlights.choose(analysis,+$('#length').value,$('#rule').value)
+ const hint=$('#evidence')
+ hint.textContent=!readCount?'본인 K/D/A를 읽지 못했어요. 우측 상단 숫자가 보이는 원본을 사용하거나 직접 장면을 추가하세요.':
+  !cuts.length?'이 기준에 맞는 장면을 찾지 못했어요. 연속 2킬이나 단일 킬까지 넓히거나 직접 추가해 주세요.':
+  '녹화한 플레이어의 K/D/A와 체력 바를 분석했어요. 근거가 있는 장면만 담아 최대 길이보다 짧을 수 있어요.'
+ if(readCount&&readCount<sampleCount*.6)hint.textContent+=' K/D/A를 읽을 수 없는 구간이 많아 일부 교전을 놓쳤을 수 있어요.'
  drawCuts()
 }
-async function openMedia(blob,record=null){
+function frameReader(v){
+ const board=canvas(384,44).getContext('2d',{willReadFrequently:true})
+ const life=canvas(640,76).getContext('2d',{willReadFrequently:true})
+ const gray=new Uint8Array(384*44)
+ const scale=v.videoHeight/1080
+ const scales=[...new Set([scale,1,v.videoWidth/1920])].filter(s=>384*s<=v.videoWidth)
+ let preferred
+ return async t=>{
+  await seek(v,t)
+  let score
+  for(const s of preferred?[preferred]:scales){
+   board.drawImage(v,v.videoWidth-384*s,0,384*s,44*s,0,0,384,44)
+   const colors=board.getImageData(0,0,384,44).data
+   for(let i=0,j=0;i<gray.length;i++,j+=4)gray[i]=(colors[j]*3+colors[j+1]*6+colors[j+2])/10
+   score=Highlights.readScore(gray)
+   if(score){preferred=s;break}
+  }
+  life.drawImage(v,v.videoWidth/2-320*scale,v.videoHeight-76*scale,640*scale,76*scale,0,0,640,76)
+  return {...score,life:Highlights.readLife(life.getImageData(0,0,640,76).data)}
+ }
+}
+async function setHighlightFrame(v){
+ const top=cuts.filter(c=>c.scene).sort((a,b)=>b.scene.score-a.scene.score)[0]
+ coverAt=top?Math.max(top[0],top.scene.peak-.5):0
+ await seek(v,coverAt);takeFrame(v)
+}
+async function openMedia(blob,record=null,rule='strict'){
  if(blob&&(!/\.(mp4|webm)$/i.test(blob.name)||!blob.size||blob.size>8*1024**3))throw Error('8GB 이하의 MP4 또는 WebM 녹화 영상을 선택해 주세요.')
  resetMedia();file=blob||record;sourceId=record?.id||''
  objectURL=blob?URL.createObjectURL(blob):cloud?await cloud.url(record):'/api/videos/'+sourceId
@@ -101,8 +109,15 @@ async function openMedia(blob,record=null){
  const editor=$('.editor')
  editor.innerHTML=`<div class="panel">
  <video id="source" controls playsinline preload="auto"></video>
+ <div class="pick-rule"><label>명장면 선택 기준<select id="rule">
+ <option value="strict" selected>연속 3킬 이상 또는 체력 5% 이하 생존</option>
+ <option value="focus">연속 2킬 이상 또는 체력 5% 이하 생존</option>
+ <option value="life">체력 5% 이하 생존만</option>
+ <option value="wide">체력 손실이나 어시스트를 동반한 단일 킬도 포함</option>
+ </select></label><p id="evidence" role="status"></p></div>
  <div class="sectionHead"><b id="total"></b>${btn('add','현재 장면 추가','Plus','outline')}</div><div id="clips"></div>
- <p>시작과 종료 시각은 초 단위로 수정할 수 있어요. 화면 변화가 큰 구간을 우선 추천합니다.</p>
+ <p>시작·종료 시각은 초 단위로 수정할 수 있어요. 기준이나 최대 길이를 바꾸면 추천 구간을 다시 골라요.</p>
+ <details class="method"><summary>판정 방식과 한계</summary><p>우측 상단에서 녹화한 플레이어의 K/D/A를 읽습니다. 처치 사이가 11초 이내인 장면을 묶으며 공식 멀티킬 판정과 다를 수 있어요. 하단 체력 바가 5% 이하로 줄고 8초 이상 데스가 늘지 않았는지 확인합니다. 체력 수치와 시각은 추정치예요.</p><p>표준 배치의 16:9 플레이 화면을 권장해요. 관전 화면, 가려진 숫자, 편집된 영상은 오인식할 수 있어요. 피해량·교전 인원·백도어는 판정하지 않습니다. 닉네임과 챔피언은 썸네일에만 써요.</p></details>
  <hr><h2>썸네일</h2><canvas id="thumb" width="1920" height="1080"></canvas>
  <div class="row">${btn('frame','현재 화면 사용','Camera')}${btn('poster','JPG 다운로드','Download')}</div>
  <label class="option">스킨 이미지 변경<input id="coverPick" type="file" accept="image/png,image/jpeg,image/webp"></label></div>
@@ -111,33 +126,36 @@ async function openMedia(blob,record=null){
  <label>썸네일 문구<input id="headline" maxlength="40" placeholder="나의 하이라이트"></label>
  <div class="option"><div class="label">편집 스타일</div><div class="choices">${presets.map((p,i)=>`<button data-op="preset" data-i="${i}" class="mini ${i===selected?'active':''}" style="${art(i)}"><span class="art"></span><span class="shade"></span>${p[0]}</button>`).join('')}</div></div>
  ${cloud?'<label class="option">내보내기 설정<select id="bitrate"><option value="cloud">보관함용 · 50MB 이내 목표</option><option value="local">고화질 · PC 다운로드용</option></select></label>':''}
- <div class="pair"><label>목표 길이<select id="length"><option value="60">1분</option><option value="90" selected>1분 30초</option><option value="120">2분</option><option value="180">3분</option></select></label>
+ <div class="pair"><label>최대 길이<select id="length"><option value="60">1분</option><option value="90" selected>1분 30초</option><option value="120">2분</option><option value="180">3분</option></select></label>
  <label>출력 해상도<select id="quality"><option value="1080">1080p</option><option value="720">720p</option></select></label></div>
  <label>배경음악 추가 (선택)<input type="file" accept="audio/*" id="music" class="bgm"></label>
  <div class="pair"><label>게임 소리<input type="range" id="volume" value="75" aria-label="게임 소리"></label><label>음악 볼륨<input type="range" id="musicVol" value="40" aria-label="음악 볼륨"></label></div>
  ${btn('export','매드무비 제작','WandSparkles','primary wide')}
  ${cloud?'<p class="option">보관함은 파일당 50MB까지 저장돼요. 더 큰 영상도 PC에서 편집하고 내려받을 수 있어요.</p>':''}
  ${blob&&(!cloud||blob.size<=cloud.limit)?btn('saveOriginal','원본만 보관함에 저장','Save','outline wide option'):''}
- <p>현재 탭에서 편집해요. 녹화본이 목표보다 짧으면 원본 길이만큼 사용해요.</p></div>`
+ <p>현재 탭에서 편집해요. 추천 구간의 길이 합계를 기준으로 하며 슬로모션 적용 시 길어질 수 있어요.</p></div>`
  job('영상 확인 중')
  try{
   const v=$('#source'),ready=once(v,'loadeddata');if(cloud&&sourceId)v.crossOrigin='anonymous';v.src=objectURL;await ready
   if(!Number.isFinite(v.duration)){v.currentTime=1e10;await once(v,'seeked')}
   duration=v.duration
   if(!Number.isFinite(duration)||duration<.5||!v.videoWidth)throw Error('재생 가능한 영상 파일을 선택해 주세요.')
-  const count=duration<=10?1:Math.min(160,Math.ceil(duration/4)),g=canvas(72,40).getContext('2d',{willReadFrequently:true})
-  for(let i=0;i<count;i++){
-   const t=duration*(i+.5)/count
-   job('장면 분석 중 · '+Math.floor(i/count*100)+'%',i/count*100,'구간별 움직임과 색상 변화를 비교하고 있어요.')
-   await seek(v,t);g.drawImage(v,0,0,72,40);let last=g.getImageData(0,0,72,40).data
-   await seek(v,t+.38);g.drawImage(v,0,0,72,40);let now=g.getImageData(0,0,72,40).data
-   let score=0
-   for(let j=0;j<now.length;j+=4)score+=Math.abs(last[j]-now[j])+Math.abs(last[j+1]-now[j+1])+Math.abs(last[j+2]-now[j+2])
-   analysis.push([t,score])
+  const result=await Highlights.scan(duration,frameReader(v),(n,msg)=>{
+   ensure()
+   job('교전 분석 중 · '+Math.floor(n*100)+'%',n*100,msg)
+  })
+  $('#rule').value=rule
+  analysis=result.scenes;readCount=result.readings;sampleCount=result.samples
+  recommend()
+  await setHighlightFrame(v);editor.hidden=false
+  for(const input of $$('#length,#rule'))input.onchange=async()=>{
+   if(busy)return
+   v.pause();recommend()
+   if(!$('#coverPick').files.length&&cuts.length){
+    job('대표 장면 선택 중')
+    try{await setHighlightFrame(v)}catch(e){toast(e.message)}finally{idle()}
+   }
   }
-  analysis.sort((a,b)=>b[1]-a[1]);recommend()
-  coverAt=analysis[0][0];await seek(v,coverAt);takeFrame(v);editor.hidden=false
-  $('#length').onchange=recommend
   for(const el of $$('#nick,#champ,#headline'))el.oninput=mark
   $('#coverPick').onchange=async e=>{if(e.target.files[0])try{posterArt=await createImageBitmap(e.target.files[0]);mark()}catch{toast('이미지 파일을 확인해 주세요.')}}
  }catch(e){resetMedia();maker();throw e}finally{idle()}
@@ -175,7 +193,12 @@ async function editOp(a,b){
  case 'preset':$('.mini.active').classList.remove('active');b.classList.add('active');selected=i;mark();break
  case 'frame':takeFrame(v);break
  case 'poster':{let link=document.createElement('a');link.href=URL.createObjectURL(await jpeg());link.download='cover.jpg';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);break}
- case 'jump':v.currentTime=cuts[i][0];v.play();break
+ case 'jump':{
+  const [a,b]=cuts[i]
+  v.ontimeupdate=()=>{if(v.currentTime>=b||v.currentTime<a-.2){v.ontimeupdate=null;v.pause()}}
+  v.onpause=()=>{v.ontimeupdate=null}
+  v.currentTime=a;await v.play();break
+ }
  case 'add':cuts.push([Math.max(0,v.currentTime-6),Math.min(duration,v.currentTime+5)]);cuts.sort((a,b)=>a[0]-b[0]);drawCuts();break
  case 'remove':cuts.splice(i,1);drawCuts();break
  case 'saveOriginal':await saveVideo('original',b);break

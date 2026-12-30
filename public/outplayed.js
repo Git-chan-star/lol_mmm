@@ -190,7 +190,8 @@ function createOutplayed(){
    <h2>매드무비를 만들까요?</h2>
    <div class="out-file">${icon('FileVideo',26)}<div><b>${esc(item.path)}</b>
    <small>${new Date(item.mtime).toLocaleString('ko-KR')} · ${bytes} MB${item.seconds?' · '+clock(item.seconds):''}</small></div></div>
-   <p>${item.size>maxMovieBytes?'이 파일은 8GB를 초과해 자동 제작할 수 없어요. Outplayed에서 짧게 잘라서 불러오세요.':'추천 장면을 고르고 '+presets[selected][0]+' 스타일로 최대 90초의 영상과 썸네일을 만들어요. 제작 중에는 이 탭을 화면에 유지하세요.'}</p>
+   <p>${item.size>maxMovieBytes?'이 파일은 8GB를 초과해 자동 제작할 수 없어요. Outplayed에서 짧게 잘라서 불러오세요.':'연속 3킬 이상이나 체력 5% 이하 생존이 감지되면 '+presets[selected][0]+' 스타일로 최대 90초의 영상과 썸네일을 만들어요. 감지되지 않으면 편집기에서 직접 선택할 수 있어요. 제작 중에는 이 탭을 화면에 유지하세요.'}</p>
+   ${item.size<=maxMovieBytes?'<label class="out-broaden"><input type="checkbox" id="include-pairs"> 연속 2킬도 포함</label>':''}
    ${item.size<=maxMovieBytes?btn('out-make','예, 자동 제작','WandSparkles','primary wide'):''}
    <div class="row">${btn('out-keep','원본 보관','','outline')}${canDelete?btn('out-delete','아니요, 원본 삭제','Trash2','outline danger'):''}</div>
    ${canDelete?'<p class="release-note">삭제하면 표시된 PC 원본 한 개가 지워집니다. Outplayed에서도 재생할 수 없고 복구되지 않을 수 있어요. 닫으면 보관합니다.</p>':''}
@@ -289,7 +290,7 @@ function createOutplayed(){
  }
  async function decide(action){
   if(!active||processing)return
-  const item=active
+  const item=active,includePairs=$('#include-pairs')?.checked
   processing=true
   const errorBox=$('#out-error')
   let prepared,success=false
@@ -313,7 +314,7 @@ function createOutplayed(){
      if(busy||file)throw Error('진행 중인 편집을 먼저 마쳐 주세요.')
      active=null;closeDialog()
      if(page!=='make'){history.pushState(null,'','#make');route()}
-     await openMedia(movie)
+     await openMedia(movie,null,includePairs?'focus':'strict')
     }
     if(!item.manual)await remember(item)
    }
@@ -321,7 +322,10 @@ function createOutplayed(){
    else await commit()
    active=null;success=true
    if(modal.className==='recorder out-prompt')closeDialog()
-   if(action==='out-make')await renderMovie(prepared)
+   if(action==='out-make'){
+    if(cuts.length)await renderMovie(prepared)
+    else toast('기준에 맞는 교전을 찾지 못해 자동 제작을 멈췄어요. 원본은 유지됩니다.')
+   }
    else toast(action==='out-delete'?'이번 녹화 원본을 삭제했어요.':'PC에 원본을 보관했어요.')
   }catch(err){
    if(errorBox?.isConnected)errorBox.textContent=fail(err)

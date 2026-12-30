@@ -27,7 +27,7 @@ const ctx=vm.createContext({
  window:{isSecureContext:true,showDirectoryPicker:async opts=>{assert.equal(opts.mode,'read');return root}},
  document:{hidden:false},navigator:{locks:{request:async(_,f)=>f()}},
  history:{pushState:(_,__,url)=>assert.equal(url,'#make')},
- page:'home',busy:false,file:null,modal,selected:0,presets:[['IMPACT']],route:()=>ctx.page='make',
+ cuts:[[0,10]],page:'home',busy:false,file:null,modal,selected:0,presets:[['IMPACT']],route:()=>ctx.page='make',
  icon:()=>'',esc:String,clock:String,btn:(id,name)=>id+name, $:s=>s==='#out-error'?error:null,$$:()=>[],
  dialog:(html,cls)=>Object.assign(modal,{html,className:cls,open:true}),closeDialog:()=>Object.assign(modal,{open:false,className:''}),
  toast:s=>answered=s,AudioContext:class{async resume(){resumed=true}async close(){}},
