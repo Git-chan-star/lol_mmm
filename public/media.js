@@ -138,7 +138,8 @@ async function openMedia(blob,record=null,rule='rank'){
  <div class="sectionHead"><b id="total"></b>${btn('add','현재 장면 추가','Plus','outline')}</div><div id="clips"></div>
  <p>시작·종료 시각은 초 단위로 수정할 수 있어요. 기준이나 최대 길이를 바꾸면 추천 구간을 다시 골라요.</p>
  <details class="method"><summary>분석 기준과 경기 기록 추가</summary>
- <p>본인의 K/D/A 변화, 연속 처치, 레벨별 주변 적 체력 감소, 저체력 생존, 다대일, 수적 열세 승리와 백도어 후보를 평가해요. 8초 생존 확인과 영상 종료 시점은 따로 계산해요. 표준 16:9 화면 기준으로 가려진 체력바, 화면 밖 인원, 색약 모드나 배율에 따라 오차가 있어요. 영상만으로는 개인 피해량이나 승리 원인을 확정할 수 없어요.</p>
+ <p>연속 처치, 레벨과 주변 적 체력 변화, 저체력 생존, 수적 열세 승리, 백도어 후보를 평가해요. 아군 3명 이하가 적 4명 이상을 상대한 교전을 우선하고 1대2·1대3 승리도 찾아요. 저체력에서 추격이 보이면 이탈 후 8초간 생존을 확인하되 대기 시간은 잘라내요.</p>
+ <p>표준 16:9 화면 기준으로 가려진 체력바, 화면 밖 인원, 색약 모드나 배율에 따라 오차가 있어요. 영상만으로는 개인 피해량이나 승리 원인을 확정할 수 없어요.</p>
  <label>Riot Match-V5 타임라인 JSON (선택)<input id="events" type="file" accept=".json,application/json"></label>
  <div class="pair"><label>본인 번호 · 최대 2인<input id="players" value="1" placeholder="예) 3,7"></label>
  <label>영상 시작 시 게임 시각(초)<input type="number" id="offset" value="0" step="0.1"></label></div>

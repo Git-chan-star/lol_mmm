@@ -271,14 +271,27 @@ function detect(samples,duration,extra=[]){
   const f=valid[i]
   if(!(f.life>0&&f.life<=.05)||spikes.some(t=>f.t-t<=12))continue
   if(!valid.some(s=>s.t>=f.t-10&&s.t<f.t&&s.d===f.d&&s.life>.18))continue
-  const later=valid.find(s=>s.t>=f.t+8&&s.t<=f.t+11.5&&s.life>0)
+  // A low reading can occur mid-chase. Start the survival clock only
+  // after pressure subsides, but keep the quiet verification time offscreen.
+  const pressure=s=>!s.overlay&&(s.enemies>=1&&s.enemies<=5||s.drop>.03||s.burst>.09)
+  const recent=valid.slice(0,i).filter(s=>s.t>=f.t-5&&s.enemies>=2&&s.enemies<=5&&!s.overlay)
+  const chase=recent.length>=2||f.enemies>=1&&f.enemies<=5
+  let escape=f.t
+  if(chase){
+   const tail=valid.slice(i).filter(s=>s.t<=f.t+12)
+   const calm=s=>s.life>0&&!s.overlay&&!pressure(s)&&(s.me||s.life>.05)
+   const exit=tail.find((s,j)=>j>0&&calm(s)&&tail[j+1]&&calm(tail[j+1])&&near(s,tail[j+1]))
+   if(!exit)continue
+   escape=exit.t
+  }
+  const later=valid.find(s=>s.t>=escape+8&&s.t<=escape+12&&s.life>0)
   if(!later||later.d!==f.d||later.k<f.k)continue
   const run=valid.slice(i,valid.indexOf(later)+1)
   if(run.length<4||run.some((s,j)=>s.d!==f.d||j&&!near(run[j-1],s)))continue
   spikes.push(f.t)
   const g=closest(f.t,7,5)
-  if(g)g.low=f.t
-  else groups.push({peak:f.t,first:f.t,low:f.t,hits:[f.t],from:0,to:0})
+  if(g){g.low=f.t;g.escape=escape}
+  else groups.push({peak:f.t,first:f.t,low:f.t,escape,hits:[f.t],from:0,to:0,d:f.d})
  }
  // Include disengagements and high-pressure trades even with no KDA change.
  for(const f of valid){
@@ -286,7 +299,7 @@ function detect(samples,duration,extra=[]){
   const run=valid.filter(b=>b.t>=f.t-3&&b.t<=f.t&&!b.overlay)
   const loss=run.reduce((n,b)=>n+b.burst,0)
   if((loss>.53&&f.drop>.04||f.enemies>=2&&f.drop>.22)&&run.some(b=>b!==f&&b.enemies)){
-   groups.push({peak:f.t,first:f.t,hits:[f.t],from:0,to:0,trade:true})
+   groups.push({peak:f.t,first:f.t,hits:[f.t],from:0,to:0,d:f.d,trade:true})
   }
  }
  // Enemy base pressure alone cannot prove a backdoor. Require a sustained
@@ -303,10 +316,18 @@ function detect(samples,duration,extra=[]){
   let g=closest(info.t,2,2)
   if(!g&&!info.backdoor)g=groups.find(v=>v.official?.some(k=>k.id===info.id)&&info.t-v.peak<=11&&info.t>=v.peak&&info.t-v.first<25)
   if(!g){
-   g={peak:info.t,first:info.t,hits:[info.t],from:0,to:info.kills||0}
+   g={peak:info.t,first:info.t,hits:[info.t],from:0,to:0,d:valid.findLast(f=>f.t<=info.t)?.d}
    groups.push(g)
   }
-  if(info.t>g.peak+1){g.peak=info.t;g.hits.push(info.t)}
+  // Prefer precise event times over the midpoint between HUD samples.
+  // A kill and its assist can belong to both selected participants.
+  if(!g.official?.some(e=>e.t===info.t)){
+   const idx=g.hits.findIndex(t=>Math.abs(t-info.t)<=1&&!g.official?.some(e=>e.t===t))
+   if(idx<0)g.hits.push(info.t)
+   else g.hits[idx]=info.t
+   g.hits.sort((a,b)=>a-b)
+   g.first=g.hits[0];g.peak=g.hits.at(-1)
+  }
   if(info.assist)g.assist=true
   g.official=[...g.official||[],info]
  }
@@ -315,7 +336,7 @@ function detect(samples,duration,extra=[]){
   const {first,peak,from,to,low,hits,official=[]}=g
   const count=Math.max(to-from,...official.map(v=>Math.max(v.kills||0,official.filter(e=>e.id===v.id&&e.kills).length)))
   const begin=Math.min(low??first,first)
-  const fight=valid.filter(f=>f.t>=begin-9&&f.t<=peak+1&&!f.overlay)
+  const fight=valid.filter(f=>f.t>=begin-9&&f.t<=Math.max(peak,low??peak)+1&&!f.overlay)
   const hp=fight.filter(f=>f.life>0)
   const lost=hp.reduce((best,f,i)=>Math.max(best,...hp.slice(0,i).map(b=>b.life-f.life)),0)
   const level=official.find(v=>v.level)?.level||fight.at(-1)?.level
@@ -324,9 +345,12 @@ function detect(samples,duration,extra=[]){
   const pressure=damage?damage/(450+90*(level||10)):burst*10/(6+(level||10)*.4)
   const stressed=fight.filter(f=>f.t>=(low??begin)-5&&f.t<=(low??begin)&&f.enemies>=2&&f.enemies<=5)
   const surrounded=low!=null&&stressed.length>=2
-  const win=official.some(v=>v.outnumbered)||(
-   countAround(fight,f=>f.allies>=1&&f.allies<=3&&f.enemies>=4&&f.enemies<=5)>=2&&
-   (count||g.assist)&&valid.some(f=>f.t>=peak+2&&f.t<=peak+6&&f.d===g.d&&f.me&&f.enemies<=1&&f.life))
+  const resolved=(count||g.assist)&&valid.some(f=>f.t>=peak+2&&f.t<=peak+6&&!f.overlay&&f.d===g.d&&f.me&&f.enemies<=1&&f.life)
+  const win=official.some(v=>v.outnumbered)||Boolean(resolved&&
+   countAround(fight,f=>f.allies>=1&&f.allies<=3&&f.enemies>=4&&f.enemies<=5)>=2)
+  const solo=!win&&(official.some(v=>v.solo)||Boolean(count&&resolved&&
+   countAround(fight,f=>f.t>=begin-5&&f.allies===1&&f.enemies>=2&&f.enemies<=3)>=2&&
+   !fight.some(f=>f.t>=begin-5&&f.allies>1)))
   const backdoor=g.backdoor||official.some(v=>v.backdoor)
   // Start at approach/first exchange, not a fixed offset from the kill.
   let start=begin-3.2,last=begin
@@ -334,14 +358,15 @@ function detect(samples,duration,extra=[]){
    if(f.t>=begin)continue
    if(last-f.t>2.6||f.t<begin-8)break
    if(f.drop>.04||f.burst>.08||f.enemies&&f.enemies<=5){
-    start=Math.min(start,f.t-1.1);last=f.t
+    start=Math.min(start,f.t-2);last=f.t
    }
   }
   const before=valid.filter(f=>f.t>=start&&f.t<begin&&f.overlay).at(-1)
   start=Math.min(begin,Math.max(0,start,before?before.t+.5:0))
   // Hold the gold/kill cue. Continue only while there is pursuit, damage
   // or an immediate trade death (as in Escape Artist and Shimadah).
-  let end=Math.max(peak,low||0)+1.55
+  let end=Math.max(peak,low||0)+(count===1?1.35:1.55)
+  if(g.escape>peak)end=Math.max(end,g.escape+.65)
   for(const f of valid.filter(f=>f.t>peak&&f.t<=peak+6)){
    if(f.overlay){end=Math.min(end,f.t-.35);break}
    if(f.t>end+.7)break
@@ -351,15 +376,15 @@ function detect(samples,duration,extra=[]){
   if(backdoor){start=Math.max(0,peak-9);end=Math.min(duration,peak+5)}
   end=Math.min(duration,end)
   if(end-start<.5)continue
-  const title=[backdoor?'역전 백도어 후보':'',win?'수적 열세 교전 승리 추정':'',low!=null?(surrounded?'다대일 5% 생존 추정':'체력 5% 이하 생존 추정'):'',
+  const title=[backdoor?'역전 백도어 후보':'',win?'수적 열세 교전 승리 추정':solo?'1대2 또는 1대3 승리 추정':'',low!=null?(surrounded?'다대일 5% 생존 추정':'체력 5% 이하 생존 추정'):'',
    count>=2?count+'킬 연속':count?'교전 중 처치':g.assist?'어시스트':g.trade||damage?'집중 교전':''].filter(Boolean).join(' · ')
   const reason=[to>from?'킬 '+from+' → '+to:'',level?'Lv.'+level:'',low!=null?'8초 이상 생존 확인':lost>.05?'체력 약 '+Math.round(lost*100)+'%p 감소':'',
-   damage?'기록 피해 '+Math.round(damage):burst>.1?'주변 적 체력 감소 약 '+Math.round(burst*100)+'%p':'',
+   damage?'처치 대상에게 준 기록 피해 '+Math.round(damage):burst>.1?'주변 적 체력 감소 약 '+Math.round(burst*100)+'%p':'',
    official.length?'기록 #'+[...new Set(official.map(v=>v.id))].join(' · #'):'',surrounded?'적 2명 이상 접근 추정':''].filter(Boolean).join(' · ')
-  const score=Math.round((backdoor?330:0)+(win?145:0)+(surrounded?80:0)+(low!=null?155:0)+
+  const score=Math.round((backdoor?330:0)+(win?145:solo?75:0)+(surrounded?80:0)+(low!=null?155:0)+
    (count>=3?270:count===2?112:count?48:0)+count*12+lost*65+Math.min(2,pressure)*36+(g.assist?15:0))
   const centers=fight.filter(f=>f.me).map(f=>({t:f.t,x:f.me.x/960,y:(f.me.y+48)/540}))
-  scenes.push({start,end,peak,hits,title,reason,score,count,low,win,backdoor,surrounded,damage,centers})
+  scenes.push({start,end,peak,hits,title,reason,score,count,low,win,solo,backdoor,surrounded,damage,centers})
  }
  return scenes.sort((a,b)=>b.score-a.score||a.peak-b.peak)
 }
@@ -390,7 +415,8 @@ function matchEvents(json,players,offset=0){
    const balance=local.reduce((s,k)=>s+(team(k.victimId)===side?-1:1),0)
    const multi=all.find(k=>k.type==='CHAMPION_SPECIAL_KILL'&&k.killerId===id&&k.killType==='KILL_MULTI'&&Math.abs(k.timestamp-e.timestamp)<100)
    results.push({t:e.timestamp/1000-offset,id,damage,level:levelAt(e.timestamp),kills:own?multi?.multiKillLength||1:0,
-    assist:!own,outnumbered:allies<=3&&involved.size-allies>=4&&balance>0})
+    assist:!own,outnumbered:allies>=1&&allies<=3&&involved.size-allies>=4&&balance>0,
+    solo:own&&allies===1&&involved.size>=3&&involved.size<=4&&balance>0&&!local.some(k=>k.victimId===id)})
   }
   const finish=all.find(e=>e.type==='GAME_END'&&e.winningTeam===side)
   if(!finish)continue
