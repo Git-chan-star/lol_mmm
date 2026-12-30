@@ -83,19 +83,19 @@ async function jpeg(){
 }
 function drawCuts(){
  if($('#thumb')?.getContext)mark()
- $('#clips').innerHTML=cuts.map(([a,b],i)=>`<div class="scene"><div class="why"><strong>${esc(cuts[i].scene?(analysis.indexOf(cuts[i].scene)+1)+"위 · "+cuts[i].scene.title:"직접 지정")}</strong> ${cuts[i].scene?clock(cuts[i].scene.peak)+" · "+esc(cuts[i].scene.reason):""}</div><div class="cut"><button data-op="jump" data-i="${i}" class="jump">${icon('Play',14)} ${clock(a)}</button><input aria-label="시작 초" type="number" step=".1" min="0" max="${duration}" value="${+a.toFixed(1)}" data-j="0" data-i="${i}"> ~ <input aria-label="종료 초" type="number" step=".1" min="0" max="${duration}" value="${+b.toFixed(1)}" data-j="1" data-i="${i}">${btn('remove','','X','circle','data-i="'+i+'" aria-label="구간 제외"')}</div></div>`).join('')||'원하는 시점으로 이동해 장면을 추가하세요.'
+ $('#clips').innerHTML=cuts.map(([a,b],i)=>`<div class="scene"><div class="why"><strong>${esc(cuts[i].scene?(analysis.indexOf(cuts[i].scene)+1)+"위 · "+cuts[i].scene.title:"직접 지정")}</strong> ${cuts[i].scene?clock(cuts[i].scene.peak)+" · "+esc(cuts[i].scene.reason):""}</div><div class="cut"><button data-op="jump" data-i="${i}" class="jump">${icon('Play',14)} ${clock(a)}</button><input aria-label="시작 초" type="number" step=".01" min="0" max="${duration}" value="${+a.toFixed(2)}" data-j="0" data-i="${i}"> ~ <input aria-label="종료 초" type="number" step=".1" min="0" max="${duration}" value="${+b.toFixed(2)}" data-j="1" data-i="${i}">${btn('remove','','X','circle','data-i="'+i+'" aria-label="구간 제외"')}</div></div>`).join('')||'원하는 시점으로 이동해 장면을 추가하세요.'
  $('[data-op=export]').disabled=!cuts.length
  $('#total').textContent=cuts.length+'개 구간 · '+clock(cuts.reduce((n,[a,b])=>n+b-a,0))
  $$('#clips input').forEach(input=>input.onchange=()=>{let t=+input.value,c=cuts[+input.dataset.i],j=+input.dataset.j
- if(input.value!==''&&t>=0&&t<=duration+.05&&(j?t>c[0]:t<c[1])){c[j]=Math.min(t,duration);if(c.scene&&(c.scene.peak<c[0]||c.scene.peak>c[1]))delete c.scene}
+ if(input.value!==''&&t>=0&&t<=duration+.05&&(j?t>c[0]:t<c[1])){c.pinned=true;c[j]=Math.min(t,duration);if(c.scene&&(c.scene.peak<c[0]||c.scene.peak>c[1]))delete c.scene}
  else toast('영상 안에서 시작과 종료 시간을 확인해 주세요.')
  drawCuts()})
 }
 function recommend(){
- cuts=Highlights.choose(analysis,+$('#length').value,$('#rule').value,+$('#top').value||8)
+ cuts=Highlights.choose(analysis,+$('#length').value,duration,cuts.filter(c=>c.pinned))
  const hint=$('#evidence')
  hint.textContent='교전 후보 '+analysis.length+'개 중 '+cuts.length+'개 선택 · 중요도순으로 고르고 시간순으로 재생해요.'
- if(!cuts.length)hint.textContent+=' 필터를 바꾸거나 직접 장면을 추가하세요.'
+ if(!cuts.length)hint.textContent+=' 직접 장면을 추가하세요.'
  if(readCount<sampleCount*.6)hint.textContent+=' 우측 상단 K/D/A가 가려져 일부 교전을 놓쳤을 수 있어요.'
  drawCuts()
 }
@@ -140,7 +140,7 @@ function frameReader(v){
   return {...score,life:Highlights.readLife(hp),level:Highlights.readLevel(hp),...Highlights.readField(field.getImageData(0,0,960,540).data)}
  }
 }
-async function openMedia(blob,record=null,rule='rank'){
+async function openMedia(blob,record=null){
  if(blob&&(!/\.(mp4|webm)$/i.test(blob.name)||!blob.size||blob.size>8*1024**3))throw Error('8GB 이하의 MP4 또는 WebM 녹화 영상을 선택해 주세요.')
  resetMedia();file=blob||record;sourceId=record?.id||''
  objectURL=blob?URL.createObjectURL(blob):cloud?await cloud.url(record):'/api/videos/'+sourceId
@@ -149,16 +149,12 @@ async function openMedia(blob,record=null,rule='rank'){
  const editor=$('.editor')
  editor.innerHTML=`<div class="panel">
  <video id="source" controls playsinline preload="auto"></video>
- <div class="pick-rule"><label>명장면 선택 기준<select id="rule">
- <option value="rank" selected>중요도순 추천 · 단일 킬 포함</option>
- <option value="strict">연속 3킬 이상 또는 체력 5% 이하 생존</option>
- <option value="focus">연속 2킬 이상 또는 체력 5% 이하 생존</option>
- <option value="life">체력 5% 이하 생존만</option>
- </select></label><label>추천 장면 수<select id="top">
- <option value="3">상위 3개</option><option value="5">상위 5개</option><option value="8" selected>상위 8개</option><option value="12">상위 12개</option><option value="30">최대 30개</option>
- </select></label><p id="evidence" role="status"></p></div>
- <div class="sectionHead"><b id="total"></b>${btn('add','현재 장면 추가','Plus','outline')}</div><div id="clips"></div>
- <p>시작·종료 시각은 초 단위로 수정할 수 있어요. 기준이나 최대 길이를 바꾸면 추천 구간을 다시 골라요.</p>
+ <div><p id="evidence" role="status"></p></div>
+ <div class="sectionHead"><b id="total"></b></div>
+ <div class="pair"><label>시작 (초)<input type="number" min="0" step=".01" value="0" id="markIn">${btn('markIn','현재 위치로 시작')}</label>
+ <label>종료 (초)<input type="number" min="0" step=".01" id="markOut">${btn('markOut','현재 위치로 종료')}</label></div>
+ <div>${btn('add','지정 구간 추가','Plus','outline wide')}</div><div id="clips"></div>
+ <p>자동으로 최대 10개를 고르고 짧은 영상은 최대 5개를 골라요. 직접 지정한 구간은 우선 포함해요.</p>
  <details class="method"><summary>분석 기준과 경기 기록 추가</summary>
  <p>연속 처치, 레벨과 주변 적 체력 변화, 저체력 생존, 수적 열세 승리, 백도어 후보를 평가해요. 아군 3명 이하가 적 4명 이상을 상대한 교전을 우선하고 1대2·1대3 승리도 찾아요. 저체력에서 추격이 보이면 이탈 후 8초간 생존을 확인하되 대기 시간은 잘라내요.</p>
  <p>표준 16:9 화면 기준으로 가려진 체력바, 화면 밖 인원, 색약 모드나 배율에 따라 오차가 있어요. 영상만으로는 개인 피해량이나 승리 원인을 확정할 수 없어요.</p>
@@ -179,6 +175,7 @@ async function openMedia(blob,record=null,rule='rank'){
  ${cloud?'<label class="option">내보내기 설정<select id="bitrate"><option value="cloud">보관함용 · 50MB 이내 목표</option><option value="local">고화질 · PC 다운로드용</option></select></label>':''}
  <div class="pair"><label>최대 길이<select id="length"><option value="60">1분</option><option value="90" selected>1분 30초</option><option value="120">2분</option><option value="180">3분</option></select></label>
  <label>출력 해상도<select id="quality"><option value="1080">1080p</option><option value="720">720p</option></select></label></div>
+ <label>배경음악<select id="track"><option value="auto">자동 선택</option><option value="pulse">Pulse · 144 BPM</option><option value="drift">Drift · 112 BPM</option><option value="file">내 음악</option><option value="off">음악 끄기</option></select></label>
  <label>배경음악 추가 (선택)<input type="file" accept="audio/*" id="music" class="bgm"></label>
  <div class="pair"><label>게임 소리<input type="range" id="volume" value="75" aria-label="게임 소리"></label><label>음악 볼륨<input type="range" id="musicVol" value="40" aria-label="음악 볼륨"></label></div>
  ${btn('export','매드무비 제작','WandSparkles','primary wide')}
@@ -195,12 +192,13 @@ async function openMedia(blob,record=null,rule='rank'){
    ensure()
    job('교전 분석 중 · '+Math.floor(n*100)+'%',n*100,msg)
   })
-  $('#rule').value=rule
+  $('#markOut').value=Math.min(10,duration)
+  $('#music').onchange=()=>{$('#track').value=$('#music').files.length?'file':'auto'}
   framesRead=result.frames;analysis=result.scenes;readCount=result.readings;sampleCount=result.samples
   recommend()
   editor.hidden=false
   if(cuts.length)await seek(v,cuts[0][0])
-  for(const input of $$('#length,#rule,#top'))input.onchange=()=>{if(!busy){v.pause();recommend()}}
+  for(const input of $$('#length'))input.onchange=()=>{if(!busy){v.pause();recommend()}}
   for(const el of $$('#nick,#headline'))el.oninput=mark
   records();await Artwork.init()
  }catch(e){resetMedia();maker();throw e}finally{idle()}
@@ -243,7 +241,20 @@ async function editOp(a,b){
   v.onpause=()=>{v.ontimeupdate=null}
   v.currentTime=a;await v.play();break
  }
- case 'add':cuts.push(Object.assign([Math.max(0,v.currentTime-6),Math.min(duration,v.currentTime+5)],{hit:v.currentTime}));cuts.sort((a,b)=>a[0]-b[0]);drawCuts();break
+ case 'markIn':case 'markOut':$('#'+a).value=+v.currentTime.toFixed(2);break
+ case 'add':{
+  const start=$('#markIn').valueAsNumber,end=$('#markOut').valueAsNumber
+  if(!(start>=0&&end>start&&end<=duration+.005))throw Error('영상 안에서 시작과 종료 시간을 확인해 주세요.')
+  const pins=cuts.filter(c=>c.pinned)
+  if(pins.reduce((n,[a,b])=>n+b-a,end-start)>180.01)throw Error('구간의 합계를 3분 이내로 줄여 주세요.')
+  // Preserve exclusions and merge overlapping manual ranges.
+  const overlapping=pins.filter(([a,b])=>a<end&&b>start)
+  const pin=Object.assign([Math.min(start,...overlapping.map(c=>c[0])),Math.min(duration,Math.max(end,...overlapping.map(c=>c[1])))],{pinned:true})
+  const scenes=cuts.filter(c=>!c.pinned&&c.scene).map(c=>c.scene)
+  cuts=[...pins.filter(c=>!overlapping.includes(c)),pin]
+  if(scenes.length)cuts=Highlights.choose(scenes,+$('#length').value,duration,cuts)
+  drawCuts();break
+ }
  case 'remove':cuts.splice(i,1);drawCuts();break
  case 'saveOriginal':await saveVideo('original',b);break
  case 'stop':stopped=true;activeUpload?.abort();break

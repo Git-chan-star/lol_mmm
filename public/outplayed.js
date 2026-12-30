@@ -192,8 +192,7 @@ function createOutplayed(){
    <h2>매드무비를 만들까요?</h2>
    <div class="out-file">${icon('FileVideo',26)}<div><b>${esc(item.path)}</b>
    <small>${new Date(item.mtime).toLocaleString(document.documentElement?.lang)} · ${bytes} MB${item.seconds?' · '+clock(item.seconds):''}</small></div></div>
-   <p>${item.size>maxMovieBytes?'이 파일은 8GB를 초과해 자동 제작할 수 없어요. Outplayed에서 짧게 잘라서 불러오세요.':'교전을 최대 8개 골라 편집해요. 스킨을 지정하려면 편집기에서 먼저 확인하세요.'}</p>
-   ${item.size<=maxMovieBytes?'<label class="out-broaden"><input type="checkbox" id="include-pairs"> 연속 2킬 또는 저체력 생존으로 한정</label>':''}
+   <p>${item.size>maxMovieBytes?'이 파일은 8GB를 초과해 자동 제작할 수 없어요. Outplayed에서 짧게 잘라서 불러오세요.':'교전을 최대 10개 골라 편집해요. 스킨을 지정하려면 편집기에서 먼저 확인하세요.'}</p>
    ${item.size<=maxMovieBytes?btn('out-make','예, 자동 제작','WandSparkles','primary wide'):''}
    ${item.size<=maxMovieBytes?btn('out-review','편집기에서 먼저 확인','Scissors','outline wide'):''}
    <div class="row">${btn('out-keep','원본 보관','','outline')}${canDelete?btn('out-delete','아니요, 원본 삭제','Trash2','outline danger'):''}</div>
@@ -299,7 +298,7 @@ function createOutplayed(){
   if(!active||processing)return
   const review=action==='out-review'
   if(review)action='out-make'
-  const item=active,includePairs=$('#include-pairs')?.checked
+  const item=active
   processing=true
   const errorBox=$('#out-error')
   let success=false
@@ -321,7 +320,7 @@ function createOutplayed(){
      if(busy||file)throw Error('진행 중인 편집을 먼저 마쳐 주세요.')
      active=null;closeDialog()
      if(page!=='make'){history.pushState(null,'','#make');route()}
-     await openMedia(movie,null,includePairs?'focus':'rank')
+     await openMedia(movie)
     }
     if(!item.manual)await remember(item)
    }

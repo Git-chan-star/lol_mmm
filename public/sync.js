@@ -16,6 +16,7 @@ async function run(count){
  log('일러스트 · '+$('#artStatus').textContent+' '+(posterArt?'JPG '+(await jpeg()).size+' B':''))
  cuts=Array.from({length:count},(_,i)=>[i*2+(i%2?.1:.2),i*2+(i%2?1.8:1.6)])
  for(const [i,c] of cuts.entries())c.scene={hits:[i*2+1]}
+ $('#track').value='off'
  $('#quality').value='720'
  {
   await renderMovie({forceWebM:count===2})
@@ -31,7 +32,7 @@ async function run(count){
     if(!first)first=pixels
     else if(pixels.some((v,i)=>Math.abs(first[i]-v)>18))changed++
    }
-   if(timestamp>=.999&&canvas.getContext('2d').getImageData(10,7,1,1).data[1]>125&&timestamp>last+.5)ons.push(last=timestamp)
+   if(timestamp>=.999&&timestamp<rendered.seconds-1.501&&canvas.getContext('2d').getImageData(10,7,1,1).data[1]>125&&timestamp>last+.5)ons.push(last=timestamp)
   }
   last=-1
   for await(const {buffer,timestamp} of new M.AudioBufferSink(a).buffers()){

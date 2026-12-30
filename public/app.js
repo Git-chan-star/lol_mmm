@@ -6,8 +6,8 @@ const btn=(op,name,ic='',cls='outline',extra='')=>`<button class="${cls}" data-o
 const closeBtn=btn('close','','X','circle close','aria-label="닫기"')
 function plans(plan='basic'){
  return `<fieldset class="plans"><legend>요금제 선택</legend>
- ${['basic','pro'].map((p,i)=>`<label><input type="radio" name="plan" value="${p}" ${p===plan?'checked':''}><b>${i?'Pro · $2 / mo':'Basic · $0'}</b><span>${i?'100':'10'} <span>매드무비</span></span></label>`).join('')}
- </fieldset><p class="plan-note">두 요금제 모두 자동 편집과 Outplayed를 지원해요. 체험 기간에는 결제되지 않아요.</p>`
+ ${['basic','pro'].map((p,i)=>`<label><input type="radio" name="plan" value="${p}" ${p===plan?'checked':''}><b>${i?'Pro · $2 / 100':'Basic · $0'}</b><span>${i?'100':'10'} <span>매드무비</span></span></label>`).join('')}
+ </fieldset><p class="plan-note">Pro는 2달러에 제작 100회입니다. 자동 갱신 없이 소진 후 다시 선택할 수 있어요.</p><p class="plan-note">두 요금제 모두 자동 편집과 Outplayed를 지원해요. 체험 기간에는 결제되지 않아요.</p>`
 }
 let user=null,videos=[],file=null,objectURL='',page='home',rendered=null,pending=null,busy=false,tm
 const clock=n=>[Math.floor(n/60),Math.floor(n%60)].map(x=>String(x).padStart(2,'0')).join(':')
@@ -76,7 +76,7 @@ function guide(){
  
  ${[['어떤 파일을 불러올 수 있나요?','PC에서 녹화한 MP4 또는 WebM 중 브라우저에서 재생할 수 있는 영상을 선택하세요. 용량은 8GB까지 지원합니다. 롤 리플레이(.rofl)는 미리 동영상으로 녹화해야 합니다.'],
  ['롤을 자동으로 녹화하려면 어떻게 하나요?','Outplayed를 설치한 후 Settings → Games → League of Legends에서 Full Match를 켜세요. Outplayed와 이 탭을 열어 두고 롤 전용 녹화 폴더를 연결하세요. 지원되는 브라우저에서 폴더 연결을 기억하며 다시 접속하면 새 파일을 확인합니다.'],
- ['게임이 끝나면 어떻게 되나요?','새 영상의 크기와 수정 시간이 20초 이상 유지되고 영상 끝을 읽을 수 있으면 제작 여부를 물어봐요. 탭이 백그라운드에 있으면 늦어질 수 있어요. 예를 누르면 단일 킬을 포함해 중요도가 높은 교전 최대 8개를 골라 최대 90초 분량의 구간을 편집해요. 해당 장면이 없으면 직접 고를 수 있어요. 아니요, 원본 삭제를 누르면 선택된 PC 파일 한 개가 지워져요. Outplayed에서도 재생이 안 될 수 있고 복구는 보장되지 않아요. 닫거나 원본 보관을 누르면 유지돼요.'],
+ ['게임이 끝나면 어떻게 되나요?','새 영상의 크기와 수정 시간이 20초 이상 유지되고 영상 끝을 읽을 수 있으면 제작 여부를 물어봐요. 탭이 백그라운드에 있으면 늦어질 수 있어요. 예를 누르면 단일 킬을 포함해 중요도가 높은 교전 최대 10개를 골라 최대 90초 분량의 구간을 편집해요. 해당 장면이 없으면 직접 고를 수 있어요. 아니요, 원본 삭제를 누르면 선택된 PC 파일 한 개가 지워져요. Outplayed에서도 재생이 안 될 수 있고 복구는 보장되지 않아요. 닫거나 원본 보관을 누르면 유지돼요.'],
  ['녹화 폴더에 이미 있는 영상은요?','연결 전의 파일은 자동 질문이나 삭제 대상이 아니에요. 폴더 연결 창의 최근 녹화에서 직접 선택해 제작할 수 있어요. 롤 전용 폴더에서 MP4와 WebM을 확인하며 폴더를 연결 해제해도 원본은 유지됩니다.'],
  ['명장면은 어떻게 찾나요?','우측 상단의 본인 킬·데스·어시스트와 하단 체력 바가 보이는 16:9 플레이 영상을 권장해요. 연속 처치, 적 체력 변화, 인원 차이, 생존, 백도어 후보를 점수로 비교해요. 화면으로 추정한 값에는 오차가 있어요. 경기 타임라인 JSON을 추가하면 처치별 피해와 승리 기록을 활용해요. 챔피언과 스킨을 선택하면 Riot Data Dragon에서 일러스트를 불러와요.'],
  ['영상 편집과 음악은 어떻게 설정하나요?','한 가지 편집 스타일로 자동 제작해요. 길이와 해상도를 선택하세요. 음원을 추가하면 배경음악을 섞습니다. 사용 권한이 있는 파일을 선택해 주세요. 내보내기 중에는 이 탭을 화면에 유지하세요.'],
@@ -119,13 +119,17 @@ async function op(a,b){
  case 'close':closeDialog();pending=null;break
  case 'login':case 'signup':auth(a==='signup');break
  case 'eye':{let e=$('.password input');e.type=e.type==='text'?'password':'text';b.innerHTML=icon(e.type==='text'?'EyeOff':'Eye');break}
- case 'profile':dialog(`<div class="pad"><h2 translate="no">${esc(user.name)}</h2><p>${esc(user.email)}</p><p><b>${user.plan==='pro'?'Pro · 100':'Basic · 10'}</b> <span>매드무비</span></p>${btn('plan','요금제 변경','','primary wide')}${btn('logout','로그아웃','LogOut','outline wide')}</div>`);break
+ case 'profile':{
+ const left=user.plan==='pro'?await api('pack','POST',{}):null
+ dialog(`<div class="pad"><h2 translate="no">${esc(user.name)}</h2><p>${esc(user.email)}</p><p><b>${user.plan==='pro'?'Pro · 100':'Basic · 10'}</b> <span>매드무비</span></p>${left==null?'':'<p><span>남은 제작 횟수</span> · '+left+' / 100</p>'}${btn('plan','요금제 변경','','primary wide')}${btn('logout','로그아웃','LogOut','outline wide')}</div>`);break
+ }
  case 'plan':
   dialog('<div class="pad"><h2>요금제 변경</h2>'+plans(user.plan)+'<p>Basic으로 바꿔도 저장한 영상은 유지돼요. 10개 이상이면 새로 저장할 수 없어요.</p>'+btn('applyPlan','변경하기','','primary wide')+'</div>');break
  case 'applyPlan':{
   b.disabled=true
   try{
    user=await api('plan','POST',{plan:$('input[name=plan]:checked').value})
+   if(user.plan==='pro')await api('pack','POST',{renew:true})
    account();closeDialog();toast('요금제를 변경했어요.')
    if(page==='library')await library()
   }finally{b.disabled=false}
