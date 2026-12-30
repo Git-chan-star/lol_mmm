@@ -1,3 +1,4 @@
+import {fonts} from './fonts.mjs'
 import {spawn} from 'node:child_process'
 import {createServer} from 'node:http'
 import {DatabaseSync} from 'node:sqlite'
@@ -93,6 +94,9 @@ async function route(req,res){
     res.writeHead(200,{'Content-Type':types['.js']});return res.end(codecs)
    }catch{bad('npm install 필요',503)}
   }
+  const font=fonts.get(p.slice(1))
+  if(font&&statSync(join(root,'node_modules',font),{throwIfNoEntry:false}))
+   return file(req,res,join(root,'node_modules',font),'font/woff2')
   const name=p==='/'?'/index.html':p
   if(!/^\/(?:art\/)?[a-z0-9_-]+\.[a-z]+$/i.test(name)||!types[extname(name)]||!statSync(join(root,'public',name),{throwIfNoEntry:false}))bad('페이지를 찾을 수 없습니다.',404)
   return file(req,res,join(root,'public',name),types[extname(name)])
