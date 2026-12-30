@@ -2,6 +2,7 @@
   "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "crons":[{"path":"/api/delivery","schedule":"15 3 * * *"}],
   "headers": [
     {
       "source": "/(.*)",

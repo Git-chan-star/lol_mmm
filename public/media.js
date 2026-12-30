@@ -7,20 +7,35 @@ function maker(){
  <div class="rec-entry">${outEntry()}<span>·</span>${outLink('subtle')}</div>
  <div id="job" hidden><div class="sectionHead"><b id="status"></b>${btn('stop','취소','','text')}</div><progress max="100"></progress><p id="detail"></p></div><div id="result" hidden></div>
  <div class="editor" hidden></div>
- <p class="note" id="hint" style="margin-top:24px">${icon('Lock',16)} 보관함에 저장하기 전까지 영상은 브라우저에서만 처리돼요.</p></section>`
+ <p class="note" id="hint" style="margin-top:24px">${icon('Lock',16)} 보관함 저장이나 이메일 전송을 선택할 때만 영상을 업로드해요.</p></section>`
  $('#pick').onchange=e=>{if(e.target.files[0])openMedia(e.target.files[0]).catch(err=>toast(err.message));e.target.value=''}
  const drop=$('.drop')
+ if(location.search&&new URLSearchParams(location.search).get('sample')==='1'){
+  const demo=document.createElement('button')
+  demo.className='outline';demo.textContent='Test export · 4 s';drop.append(demo)
+  demo.onclick=async()=>{
+   demo.disabled=true
+   try{
+    const sample=await fixture(MovieCodecs,2)
+    if(!demo.isConnected||file)return
+    await openMedia(sample)
+    cuts=[[0,1.8],[2,3.7]];cuts[0].hit=1;cuts[1].hit=3;drawCuts()
+   }catch(err){toast(err.message)}finally{demo.disabled=false}
+  }
+ }
  drop.ondragover=e=>{e.preventDefault();drop.classList.add('drag')};drop.ondragleave=()=>drop.classList.remove('drag')
  drop.ondrop=e=>{e.preventDefault();drop.classList.remove('drag');if(e.dataTransfer.files[0])openMedia(e.dataTransfer.files[0]).catch(err=>toast(err.message))}
 }
 function resetMedia(){
+ $('#result')?.release?.()
+ if(typeof latestResult!=='undefined'&&latestResult?.state!=='working'){latestResult=null;deliveryWindow=null}
  for(const v of $$('#source,#result video')){v.pause();v.removeAttribute('src');v.load()}
  if(objectURL.startsWith('blob:'))URL.revokeObjectURL(objectURL)
  if(exportUrl)URL.revokeObjectURL(exportUrl)
  objectURL=exportUrl=sourceId='';Artwork.reset();file=rendered=null;cuts=[];analysis=[];framesRead=[]
 }
 function job(s,n=0,d=''){
- busy=true;$('#job').hidden=false;$('#status').textContent=s;$('#detail').textContent=d;$('progress').value=n
+ globalThis.progressResult?.(s,n);busy=true;$('#job').hidden=false;$('#status').textContent=s;$('#detail').textContent=d;$('progress').value=n
  $('.editor').inert=true;$('#result').inert=true;$('[data-op=replace]').disabled=true
 }
 function idle(){busy=false;$('#job').hidden=true;$('.editor').inert=false;$('#result').inert=false;$('[data-op=replace]').disabled=false;stopped=false}
@@ -48,17 +63,24 @@ function mark(){
  const c=$('#thumb'),g=c.getContext('2d')
  const best=cuts.map(c=>c.scene).filter(Boolean).sort((a,b)=>b.score-a.score)[0]
  if(!posterArt){
-  g.fillStyle='#0c1118';g.fillRect(0,0,1920,1080)
-  g.fillStyle='#c0ff39';g.font='bold 60px "Malgun Gothic", sans-serif';g.fillText('챔피언 또는 일러스트를 선택해 주세요',110,550);return
- }
- draw(g,posterArt)
- const grad=g.createLinearGradient(0,100,1250,900);grad.addColorStop(0,'#04060a66');grad.addColorStop(.9,'#05060bd9');grad.addColorStop(1,'#05060b55')
+  const bg=g.createRadialGradient(1430,240,12,1270,400,1470)
+  bg.addColorStop(0,'#99d93b');bg.addColorStop(.24,'#315758');bg.addColorStop(1,'#060812')
+  g.fillStyle=bg;g.fillRect(0,0,1920,1080)
+  g.save();g.transform(1,0,-.53,1,0,0)
+  for(let x=840;x<2500;x+=84){g.fillStyle=x===1596?'#ccff55':'#02081455';g.fillRect(x,0,x===1596?16:62,1080)}
+  g.restore()
+ }else draw(g,posterArt)
+ const grad=g.createLinearGradient(220,1000,960,130);grad.addColorStop(0,'#04060aea');grad.addColorStop(.56,'#05060b66');grad.addColorStop(1,'#05060b08')
  g.fillStyle=grad;g.fillRect(0,0,1920,1080)
- g.fillStyle='#c0ff39';g.fillRect(96,632,96,12);g.font='italic 900 49px Arial';g.fillText(presets[selected][0]+'  /  MAD MOVIE',96,724)
- g.fillStyle='white';g.font='900 124px "Malgun Gothic", sans-serif';g.fillText($('#headline').value.trim()||best?.title||'나의 하이라이트',89,890,1710)
- g.font='bold 49px "Malgun Gothic", sans-serif';g.fillStyle='#e7e8ef';g.fillText([$('#champ').value.trim(),$('#nick').value.trim()].filter(Boolean).join('  /  '),96,990,1720)
+ g.fillStyle='#c0ff39';g.fillRect(96,632,96,12);g.font='italic 900 49px Arial';g.fillText('CLUTCH'+'  /  MAD MOVIE',96,724)
+ g.fillStyle='white';g.font='900 124px "Malgun Gothic", sans-serif';g.fillText($('#headline').value.trim()||(globalThis.studioText||String)(best?.title||'나의 하이라이트'),89,890,1710)
+ g.font='bold 49px "Malgun Gothic", sans-serif';g.fillStyle='#e7e8ef';g.fillText([Artwork.caption()||$('#champ').value.trim(),$('#nick').value.trim()].filter(Boolean).join('  /  '),96,990,1720)
 }
-function jpeg(){if(!posterArt){$('#champ').scrollIntoView({block:'center'});$('#champ').focus();throw Error('먼저 챔피언이나 스킨 일러스트를 선택해 주세요.')}return new Promise(ok=>$('#thumb').toBlob(ok,'image/jpeg',.91))}
+async function jpeg(){
+ await Artwork.ready()
+ mark()
+ return new Promise((ok,no)=>$('#thumb').toBlob(b=>b?ok(b):no(Error('JPG export failed')),'image/jpeg',.94))
+}
 function drawCuts(){
  if($('#thumb')?.getContext)mark()
  $('#clips').innerHTML=cuts.map(([a,b],i)=>`<div class="scene"><div class="why"><strong>${esc(cuts[i].scene?(analysis.indexOf(cuts[i].scene)+1)+"위 · "+cuts[i].scene.title:"직접 지정")}</strong> ${cuts[i].scene?clock(cuts[i].scene.peak)+" · "+esc(cuts[i].scene.reason):""}</div><div class="cut"><button data-op="jump" data-i="${i}" class="jump">${icon('Play',14)} ${clock(a)}</button><input aria-label="시작 초" type="number" step=".1" min="0" max="${duration}" value="${+a.toFixed(1)}" data-j="0" data-i="${i}"> ~ <input aria-label="종료 초" type="number" step=".1" min="0" max="${duration}" value="${+b.toFixed(1)}" data-j="1" data-i="${i}">${btn('remove','','X','circle','data-i="'+i+'" aria-label="구간 제외"')}</div></div>`).join('')||'원하는 시점으로 이동해 장면을 추가하세요.'
@@ -144,8 +166,8 @@ async function openMedia(blob,record=null,rule='rank'){
  <div class="pair"><label>본인 번호 · 최대 2인<input id="players" value="1" placeholder="예) 3,7"></label>
  <label>영상 시작 시 게임 시각(초)<input type="number" id="offset" value="0" step="0.1"></label></div>
  <p>참가자 번호(1~10)와 게임 시각을 입력하세요. 게임 시작 30초 전부터 녹화했다면 -30이에요. 중간이 잘린 영상은 시간이 맞지 않을 수 있어요. 기록을 바꾸면 추천을 다시 계산해요.</p><p id="recordsStatus"></p></details>
- <hr><h2>챔피언 일러스트 썸네일</h2>
- <div class="pair"><label>챔피언<input id="champ" list="champions" maxlength="45" value="${esc(record?.champ)}" placeholder="예) 갱플랭크"></label><datalist id="champions"></datalist><label>스킨<select id="skin"></select></label></div>
+ <hr><h2>썸네일 및 1초 인트로</h2>
+ <p>게임에서 사용한 스킨을 직접 선택하세요. 미리보기와 같은 이미지가 JPG와 영상에 들어가요.</p><div class="pair"><label>챔피언<input id="champ" list="champions" maxlength="45" value="${esc(record?.champ)}" placeholder="예) 갱플랭크"></label><datalist id="champions"></datalist><label>스킨<select id="skin"></select></label></div>
  <p id="artStatus" role="status">챔피언 목록을 불러오고 있어요.</p>
  <canvas id="thumb" width="1920" height="1080"></canvas>
  <div class="row">${btn('poster','JPG 다운로드','Download')}</div>
@@ -153,7 +175,7 @@ async function openMedia(blob,record=null,rule='rank'){
  <div class="panel"><h2>편집 설정</h2><label>영상 제목<input id="title" maxlength="80" value="${esc((record?.title||blob?.name.replace(/\.[^.]+$/,'')||'매드무비').slice(0,80))}"></label>
  <div class="pair"><label>닉네임<input id="nick" maxlength="24" value="${esc(user?.name)}" placeholder="Riot ID"></label></div>
  <label>썸네일 문구<input id="headline" maxlength="40" placeholder="나의 하이라이트"></label>
- <div class="option"><div class="label">편집 스타일</div><div class="choices">${presets.map((p,i)=>`<button data-op="preset" data-i="${i}" class="mini ${i===selected?'active':''}" style="${art(i)}"><span class="art"></span><span class="shade"></span>${p[0]}</button>`).join('')}</div></div>
+ <p class="signature">CLUTCH · 1s intro / Dynamic focus / Slow motion</p>
  ${cloud?'<label class="option">내보내기 설정<select id="bitrate"><option value="cloud">보관함용 · 50MB 이내 목표</option><option value="local">고화질 · PC 다운로드용</option></select></label>':''}
  <div class="pair"><label>최대 길이<select id="length"><option value="60">1분</option><option value="90" selected>1분 30초</option><option value="120">2분</option><option value="180">3분</option></select></label>
  <label>출력 해상도<select id="quality"><option value="1080">1080p</option><option value="720">720p</option></select></label></div>
@@ -162,7 +184,7 @@ async function openMedia(blob,record=null,rule='rank'){
  ${btn('export','매드무비 제작','WandSparkles','primary wide')}
  ${cloud?'<p class="option">보관함은 파일당 50MB까지 저장돼요. 더 큰 영상도 PC에서 편집하고 내려받을 수 있어요.</p>':''}
  ${blob&&(!cloud||blob.size<=cloud.limit)?btn('saveOriginal','원본만 보관함에 저장','Save','outline wide option'):''}
- <p>현재 탭에서 편집해요. <a href="./sync.html" target="_blank" rel="noopener">영상과 소리 싱크 진단</a> · 추천 구간의 길이 합계를 기준으로 하며 슬로모션 적용 시 길어질 수 있어요.</p></div>`
+ <p>결과 창이 열리면 제작이 끝날 때까지 두 탭을 열어 두세요. <a href="./sync.html" target="_blank" rel="noopener">영상과 소리 싱크 진단</a> · 추천 구간의 길이 합계를 기준으로 하며 슬로모션 적용 시 길어질 수 있어요.</p></div>`
  job('영상 확인 중')
  try{
   const v=$('#source'),ready=once(v,'loadeddata');if(cloud&&sourceId)v.crossOrigin='anonymous';v.src=objectURL;await ready
@@ -189,7 +211,7 @@ async function saveVideo(kind,el){
  const title=$('#title').value.trim()
  if(!title)throw Error('영상 제목을 입력해 주세요.')
  const query=new URLSearchParams({kind,seconds:orig?duration:rendered.seconds,title,champ:$('#champ').value.trim(),style:orig?'':rendered.style})
- const jpg=await jpeg()
+ const jpg=orig?await jpeg():rendered.jpg
  job('보관함에 저장 중');$('#job').scrollIntoView({block:'center'})
  try{
   if(cloud){
@@ -213,7 +235,7 @@ async function editOp(a,b){
  const v=$('#source'),i=Number(b.dataset.i)
  switch(a){
  case 'pick':case 'replace':$('#pick').click();break
- case 'preset':$('.mini.active').classList.remove('active');b.classList.add('active');selected=i;mark();break
+
  case 'poster':{let link=document.createElement('a');link.href=URL.createObjectURL(await jpeg());link.download='cover.jpg';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);break}
  case 'jump':{
   const [a,b]=cuts[i]
@@ -221,11 +243,11 @@ async function editOp(a,b){
   v.onpause=()=>{v.ontimeupdate=null}
   v.currentTime=a;await v.play();break
  }
- case 'add':cuts.push([Math.max(0,v.currentTime-6),Math.min(duration,v.currentTime+5)]);cuts.sort((a,b)=>a[0]-b[0]);drawCuts();break
+ case 'add':cuts.push(Object.assign([Math.max(0,v.currentTime-6),Math.min(duration,v.currentTime+5)],{hit:v.currentTime}));cuts.sort((a,b)=>a[0]-b[0]);drawCuts();break
  case 'remove':cuts.splice(i,1);drawCuts();break
  case 'saveOriginal':await saveVideo('original',b);break
  case 'saveResult':await saveVideo('edit',b);break
  case 'stop':stopped=true;activeUpload?.abort();break
- case 'export':await renderMovie();break
+ case 'export':await exportMovie();break
  }
 }

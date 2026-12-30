@@ -10,10 +10,12 @@ await build({
  define:{__VERCEL_ANALYTICS__:process.env.VERCEL==='1'
   ?JSON.stringify({scriptSrc,viewEndpoint,eventEndpoint}):'null'}
 })
-const page=await readFile('public/index.html','utf8')
+for(const entry of ['index.html','result.html']){
+const page=await readFile('public/'+entry,'utf8')
 const inject='<script src="./icons.js">'
 if(!page.includes(inject))throw Error('Missing client entry')
-await writeFile('dist/index.html',page.replace(inject,'<script src="./cloud.js"></script>'+inject))
+await writeFile('dist/'+entry,page.replace(inject,'<script src="./cloud.js"></script>'+inject))
+}
 
 await build({entryPoints:['mediabunny'],outfile:'dist/codecs.js',bundle:true,
  platform:'browser',format:'iife',globalName:'MovieCodecs',target:'es2022',minify:true})

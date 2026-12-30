@@ -89,6 +89,8 @@ async function removeMovie(item,permission,valid){
  await item.dir.removeEntry(item.name,{recursive:false})
 }
 async function outStorage(action='read',value){
+ if(!user)throw Error('Sign in required')
+ const key='lol:'+user.id
  const db=await new Promise((resolve,reject)=>{
   const req=indexedDB.open('mad-outplayed',1)
   req.onupgradeneeded=()=>req.result.createObjectStore('preferences')
@@ -97,7 +99,7 @@ async function outStorage(action='read',value){
  try{
   return await new Promise((resolve,reject)=>{
    const tx=db.transaction('preferences',action==='read'?'readonly':'readwrite')
-   const store=tx.objectStore('preferences'),key='lol'
+   const store=tx.objectStore('preferences')
    const req=action==='read'?store.get(key):action==='clear'?store.delete(key):store.put(value,key)
    tx.oncomplete=()=>resolve(req.result)
    tx.onabort=()=>reject(tx.error)
@@ -108,7 +110,7 @@ function createOutplayed(){
  let link=null,files=[],pending=new Map(),queue=[],paused=false,scanning=false,processing=false
  let active=null,warning='',loading=false,persistent=true,notified='',timer,notice
  const supported=()=>typeof window.showDirectoryPicker==='function' && window.isSecureContext
- const status=()=>!link?'Outplayed 녹화 폴더 연결':paused?'폴더 접근 다시 허용':queue.length?'새 녹화 '+queue.length+'개 확인':'Outplayed 연결됨 · '+link.root.name
+ const status=()=>!user?'로그인 후 Outplayed 연결':!link?'Outplayed 녹화 폴더 연결':paused?'폴더 접근 다시 허용':queue.length?'새 녹화 '+queue.length+'개 확인':'Outplayed 연결됨 · '+link.root.name
  const fail=err=>({NotAllowedError:'폴더 권한을 확인해 주세요.',NotFoundError:'녹화 파일이나 폴더를 찾을 수 없어요.',NoModificationAllowedError:'파일을 사용 중이에요. Outplayed에서 재생을 멈춘 뒤 다시 시도하세요.',SecurityError:'PC용 Chrome 또는 Edge에서 직접 열어 주세요.'})[err.name]||err.message
  function update(){
   for(const el of $$('[data-out-status]')){
@@ -190,7 +192,7 @@ function createOutplayed(){
    <h2>매드무비를 만들까요?</h2>
    <div class="out-file">${icon('FileVideo',26)}<div><b>${esc(item.path)}</b>
    <small>${new Date(item.mtime).toLocaleString('ko-KR')} · ${bytes} MB${item.seconds?' · '+clock(item.seconds):''}</small></div></div>
-   <p>${item.size>maxMovieBytes?'이 파일은 8GB를 초과해 자동 제작할 수 없어요. Outplayed에서 짧게 잘라서 불러오세요.':'중요도가 높은 교전을 최대 8개 골라 '+presets[selected][0]+' 스타일로 최대 90초의 영상을 만들어요. 썸네일은 챔피언을 선택하면 만들 수 있어요. 감지되지 않으면 편집기에서 직접 선택할 수 있어요. 제작 중에는 이 탭을 화면에 유지하세요.'}</p>
+   <p>${item.size>maxMovieBytes?'이 파일은 8GB를 초과해 자동 제작할 수 없어요. Outplayed에서 짧게 잘라서 불러오세요.':'교전을 최대 8개 골라 편집해요. 스킨을 바꾸려면 자동 제작 후 편집기에서 선택하고 다시 제작하세요.'}</p>
    ${item.size<=maxMovieBytes?'<label class="out-broaden"><input type="checkbox" id="include-pairs"> 연속 2킬 또는 저체력 생존으로 한정</label>':''}
    ${item.size<=maxMovieBytes?btn('out-make','예, 자동 제작','WandSparkles','primary wide'):''}
    <div class="row">${btn('out-keep','원본 보관','','outline')}${canDelete?btn('out-delete','아니요, 원본 삭제','Trash2','outline danger'):''}</div>
@@ -198,6 +200,7 @@ function createOutplayed(){
    <div id="out-error" role="alert"></div></div>`,'recorder out-prompt')
  }
  function checkPrompt(){
+  if(!user)return
   if(!link||paused||active||processing||busy||file||loading||!queue.length)return
   if(document.hidden){
    if('Notification' in window&&Notification.permission==='granted'&&notified!==queue[0].path){
@@ -216,6 +219,7 @@ function createOutplayed(){
   notice?.close();notified=''
  }
  async function scan(){
+  if(!user)return
   if(!link||scanning||paused||loading||processing||active||busy)return
   scanning=true
   const target=link
@@ -265,6 +269,7 @@ function createOutplayed(){
   }finally{scanning=false;update()}
  }
  async function connect(resume){
+  const owner=user.id
   if(loading||processing)return
   loading=true;warning='';panel()
   try{
@@ -275,6 +280,7 @@ function createOutplayed(){
    }else{
     const root=await window.showDirectoryPicker({id:'outplayed-lol',mode:'read',startIn:'videos'})
     const initial=await outFiles(root)
+    if(user?.id!==owner)return
     clearState()
     link={root,id:crypto.randomUUID(),since:Date.now(),seen:initial.map(f=>f.path)}
     files=initial
@@ -299,6 +305,7 @@ function createOutplayed(){
    if(action==='out-make'){
     if(busy||file||item.size>maxMovieBytes)throw Error('현재 편집 작업을 마친 후 새 영상을 선택해 주세요.')
    }
+   if(action==='out-make')beginResult()
    const permission=action==='out-delete'&&item.auto?await item.dir.requestPermission({mode:'readwrite'}):null
    async function commit(){
     if(action==='out-delete'){
@@ -320,11 +327,12 @@ function createOutplayed(){
    active=null;success=true
    if(modal.className==='recorder out-prompt')closeDialog()
    if(action==='out-make'){
-    if(cuts.length)await renderMovie()
-    else toast('기준에 맞는 교전을 찾지 못해 자동 제작을 멈췄어요. 원본은 유지됩니다.')
+    if(cuts.length)await exportMovie(true)
+    else throw Error('기준에 맞는 교전을 찾지 못해 자동 제작을 멈췄어요. 원본은 유지됩니다.')
    }
    else toast(action==='out-delete'?'이번 녹화 원본을 삭제했어요.':'PC에 원본을 보관했어요.')
   }catch(err){
+   if(action==='out-make')failResult(fail(err))
    if(errorBox?.isConnected)errorBox.textContent=fail(err)
    else toast(fail(err))
   }finally{
@@ -335,6 +343,11 @@ function createOutplayed(){
   }
  }
  async function handle(action,b){
+  if(!user){
+   if(action==='out-download')return
+   pendingLoginOut()
+   return
+  }
   if(action==='out-download'){
    if(!modal.open)setup()
   }else if(action==='out-settings')setup()
@@ -354,22 +367,32 @@ function createOutplayed(){
    if(item&&!active&&!processing)promptMovie(item)
   }else if(['out-keep','out-make','out-delete'].includes(action))await decide(action)
  }
+ let owner,attached=false
  async function init(){
+  if(owner===user?.id){update();return}
+  owner=user?.id
+  const current=owner
+  clearInterval(timer);clearState();active=null;update()
+  if(!owner)return
+  if(!attached){
+   attached=true
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden)scan()})
+   window.addEventListener('focus',scan)
   modal.addEventListener('close',()=>{
    if(active&&!processing&&!modal.open){
     const item=active;active=null
     if(item.auto)remember(item).catch(()=>{})
    }
   })
+  }
   if(!supported()||location.protocol==='file:')return
   try{
    const saved=await outStorage()
-   if(!link&&!loading&&saved?.root){link=saved;await scan()}
+   if(owner===current&&!link&&!loading&&saved?.root){link=saved;await scan()}
   }catch{persistent=false}
-  timer=setInterval(scan,6500)
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)scan()})
-  window.addEventListener('focus',scan)
+  if(owner===current)timer=setInterval(scan,6500)
  }
  return {init,handle,update,setup,isProcessing:()=>processing,status}
 }
+function pendingLoginOut(){pending=()=>outplayed.setup();auth(false)}
 const outplayed=createOutplayed()

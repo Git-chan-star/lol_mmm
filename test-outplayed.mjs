@@ -31,7 +31,7 @@ const ctx=vm.createContext({
  icon:()=>'',esc:String,clock:String,btn:(id,name)=>id+name, $:s=>s==='#out-error'?error:null,$$:()=>[],
  dialog:(html,cls)=>Object.assign(modal,{html,className:cls,open:true}),closeDialog:()=>Object.assign(modal,{open:false,className:''}),
  toast:s=>answered=s,
- openMedia:async (f,record,mode)=>{assert.equal(mode,"rank");sent=f.name},renderMovie:async ()=>{rendered=true;renders++},
+ openMedia:async (f,record,mode)=>{assert.equal(mode,"rank");sent=f.name},user:{id:1},beginResult(){},failResult(){},exportMovie:async ()=>{rendered=true;renders++},
  storage:async (action,data)=>{if(action==='write')saved={...data,seen:[...data.seen]};if(action==='clear')saved=null;return saved}
 })
 vm.runInContext(readFileSync('public/outplayed.js','utf8')+`

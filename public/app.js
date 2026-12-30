@@ -4,15 +4,14 @@ const esc=v=>String(v??'').replace(/[&"<>']/g,k=>'&#'+k.charCodeAt(0)+';')
 function icon(k,s=19){return '<svg aria-hidden="true" viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="'+(k==='Play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+icons[k].map(([t,a])=>'<'+t+' '+Object.entries(a).map(([n,v])=>n+'="'+v+'"').join(' ')+'/>').join('')+'</svg>'}
 const btn=(op,name,ic='',cls='outline',extra='')=>`<button class="${cls}" data-op="${op}" ${extra}>${ic?icon(ic):''}${name}</button>`
 const closeBtn=btn('close','','X','circle close','aria-label="닫기"')
-const presets=[
- ['IMPACT','임팩트','빠른 줌과 강한 타격감','#ff4248','0% 0%','강한 타격에 맞춰 순간 확대와 붉은 플래시를 더해요.'],
- ['FLOW','플로우','부드러운 슬로모션','#55c6ff','100% 0%','결정적인 순간을 느리게 보여주고 부드럽게 전환해요.'],
- ['GLITCH','글리치','네온과 화면 분할 효과','#e276ff','0% 100%','빠른 컷과 어긋나는 화면 조각으로 속도감을 살려요.'],
- ['CINEMATIC','시네마틱','영화 같은 색감과 연출','#ffb14f','100% 100%','와이드 화면에 따뜻한 색감과 페이드 효과를 입혀요.']
-]
-let user=null,selected=0,videos=[],file=null,objectURL='',page='home',rendered=null,pending=null,busy=false,tm
+function plans(plan='basic'){
+ return `<fieldset class="plans"><legend>요금제 선택</legend>
+ ${['basic','pro'].map((p,i)=>`<label><input type="radio" name="plan" value="${p}" ${p===plan?'checked':''}><b>${i?'Pro · $2 / mo':'Basic · $0'}</b><span>${i?'100':'10'} <span>매드무비</span></span></label>`).join('')}
+ </fieldset><p class="plan-note">두 요금제 모두 자동 편집과 Outplayed를 지원해요. 체험 기간에는 결제되지 않아요.</p>`
+}
+let user=null,videos=[],file=null,objectURL='',page='home',rendered=null,pending=null,busy=false,tm
 const clock=n=>[Math.floor(n/60),Math.floor(n%60)].map(x=>String(x).padStart(2,'0')).join(':')
-const art=i=>'--color:'+presets[i][3]+';--pos:'+presets[i][4]
+
 function toast(msg){clearTimeout(tm);$('#toast').textContent=msg;$('#toast').classList.add('on');tm=setTimeout(()=>$('#toast').classList.remove('on'),3800)}
 function dialog(content,cls=''){modal.className=cls;modal.innerHTML=closeBtn+content;if(!modal.open)modal.showModal()}
 function closeDialog(){modal.close();modal.innerHTML=''}
@@ -27,6 +26,7 @@ async function api(path,method='GET',data){
  return out
 }
 function account(){
+ outplayed.init().catch(()=>{})
  $('.account').innerHTML=user?btn('profile',esc(user.name),'User','profile'):btn('login','로그인','','login')+btn('signup','회원가입','','sign')
 }
 function auth(create=false){
@@ -34,7 +34,7 @@ function auth(create=false){
  <form id="auth">${create?'<label>닉네임<input autocomplete="nickname" maxlength="24" name="name" placeholder="사용할 닉네임" required></label>':''}
  <label>이메일<input type="email" name="email" autocomplete="email" placeholder="name@example.com" required></label>
  <label>비밀번호<div class="password"><input type="password" name="password" autocomplete="${create?'new-password':'current-password'}" placeholder="8자 이상 입력" minlength="8" maxlength="128" required>${btn('eye','','Eye','eye','type="button" aria-label="비밀번호 표시"')}</div></label>
- <div class="error"></div><button class="primary wide">${create?'회원가입':'로그인'}</button></form>
+ ${create?plans():""}<div class="error"></div><button class="primary wide">${create?'회원가입':'로그인'}</button></form>
  <div class="switch">${create?'이미 계정이 있나요?':'처음 오셨나요?'} ${btn(create?'login':'signup',create?'로그인':'회원가입','','text')}</div></div>`)
  $('#auth').onsubmit=async e=>{
   e.preventDefault();let b=e.currentTarget.querySelector('.primary');b.disabled=true
@@ -47,7 +47,6 @@ function auth(create=false){
   catch(err){if($('.error'))$('.error').textContent=err.message;else toast(err.message)}finally{b.disabled=false}
  }
 }
-function cards(){return presets.map(([title,ko,desc],i)=>`<button class="cover" style="${art(i)}" data-op="preview" data-i="${i}" aria-label="${ko} 편집 스타일 보기"><span class="art"></span><span class="shade"></span><span class="corner">${icon('Play',15)}</span><span class="caption"><strong>${title}</strong><small>${desc}</small></span></button>`).join('')}
 const recorderFile='MadMovieRecorder-0_1_0-x64.zip'
 function recorderInfo(){
  dialog(`<div class="pad rec-info">
@@ -69,12 +68,8 @@ function home(){
  <div class="row actions">${btn('make','매드무비 만들기','Upload','primary')}${outLink()}</div>
  <div class="out-hero">${outEntry()}</div>
  </div></section>
- <section class="wrap gallery"><div class="sectionHead"><h2>편집 스타일</h2><button class="subtle" data-op="compare">스타일 비교 ${icon('ChevronRight',17)}</button></div>
- <div class="cards">${cards()}</div></section>
- <section class="wrap how"><h2>매드무비 만드는 법</h2><div class="steps">${[['FolderOpen','롤 녹화 폴더 연결','Outplayed를 연결하거나 영상을 직접 선택하세요.'],['WandSparkles','명장면 자동 편집','추천 구간에 스타일과 음악을 입혀 보세요.'],['Download','저장과 다운로드','완성된 영상과 썸네일을 보관하세요.']].map(([ic,t,d])=>'<div>'+icon(ic,27)+'<h3>'+t+'</h3><p>'+d+'</p></div>').join('')}</div></section>`
+ <section class="wrap how"><h2>매드무비 만드는 법</h2><div class="steps">${[['FolderOpen','롤 녹화 폴더 연결','Outplayed를 연결하거나 영상을 직접 선택하세요.'],['WandSparkles','명장면 자동 편집','1초 인트로와 결정타 슬로모션을 자동으로 더해요.'],['Download','저장과 다운로드','완성된 영상과 썸네일을 보관하세요.']].map(([ic,t,d])=>'<div>'+icon(ic,27)+'<h3>'+t+'</h3><p>'+d+'</p></div>').join('')}</div></section>`
 }
-function preview(i){let [title,ko,desc,c,pos,more]=presets[i];dialog(`<div class="demo" style="${art(i)}"><div class="art"></div><div class="shade"></div><strong>${title}</strong></div>
-<div class="pad"><h2>${ko} 스타일</h2><p>${more}</p><div class="row">${btn('prev','','ChevronLeft','circle','aria-label="이전 스타일"')}${btn('next','','ChevronRight','circle','aria-label="다음 스타일"')}${btn('choose','이 스타일로 만들기','Clapperboard','primary','data-i="'+i+'"')}</div></div>`,'large');modal.dataset.i=i}
 function guide(){
  main.innerHTML=`<section class="wrap page guide"><div class="eyebrow"><i></i> GUIDE</div><h1>이용 가이드</h1>
  
@@ -83,7 +78,7 @@ function guide(){
  ['게임이 끝나면 어떻게 되나요?','새 영상의 크기와 수정 시간이 20초 이상 유지되고 영상 끝을 읽을 수 있으면 제작 여부를 물어봐요. 탭이 백그라운드에 있으면 늦어질 수 있어요. 예를 누르면 단일 킬을 포함해 중요도가 높은 교전 최대 8개를 골라 최대 90초 분량의 구간을 편집해요. 해당 장면이 없으면 직접 고를 수 있어요. 아니요, 원본 삭제를 누르면 선택된 PC 파일 한 개가 지워져요. Outplayed에서도 재생이 안 될 수 있고 복구는 보장되지 않아요. 닫거나 원본 보관을 누르면 유지돼요.'],
  ['녹화 폴더에 이미 있는 영상은요?','연결 전의 파일은 자동 질문이나 삭제 대상이 아니에요. 폴더 연결 창의 최근 녹화에서 직접 선택해 제작할 수 있어요. 롤 전용 폴더에서 MP4와 WebM을 확인하며 폴더를 연결 해제해도 원본은 유지됩니다.'],
  ['명장면은 어떻게 찾나요?','우측 상단의 본인 킬·데스·어시스트와 하단 체력 바가 보이는 16:9 플레이 영상을 권장해요. 연속 처치, 적 체력 변화, 인원 차이, 생존, 백도어 후보를 점수로 비교해요. 화면으로 추정한 값에는 오차가 있어요. 경기 타임라인 JSON을 추가하면 처치별 피해와 승리 기록을 활용해요. 챔피언과 스킨을 선택하면 Riot Data Dragon에서 일러스트를 불러와요.'],
- ['영상 편집과 음악은 어떻게 설정하나요?','편집 스타일과 최대 길이를 선택하세요. 음원을 추가하면 배경음악을 섞습니다. 사용 권한이 있는 파일을 선택해 주세요. 내보내기 중에는 이 탭을 화면에 유지하세요.'],
+ ['영상 편집과 음악은 어떻게 설정하나요?','한 가지 편집 스타일로 자동 제작해요. 길이와 해상도를 선택하세요. 음원을 추가하면 배경음악을 섞습니다. 사용 권한이 있는 파일을 선택해 주세요. 내보내기 중에는 이 탭을 화면에 유지하세요.'],
  ['영상을 어디에 저장하나요?',cloud?'파일을 열면 브라우저에서 편집합니다. 보관함에 저장을 누르면 영상과 썸네일을 Supabase 비공개 저장소에 전송합니다. 파일당 최대 50MB까지 저장할 수 있습니다. 큰 파일은 PC에 내려받으세요.':'파일을 열면 이 브라우저에서 편집합니다. 로그인 후 보관함 저장을 누른 영상만 이 PC의 서버에 전송됩니다. 원본과 완성본은 각각 저장할 수 있으며 직접 삭제할 때까지 유지됩니다.'],
  ['영상과 사진을 받으려면 가입해야 하나요?','회원가입 없이도 편집과 다운로드가 가능합니다. 계정은 영상 보관함을 이용할 때 필요합니다.']].map(([t,d],i)=>`<details ${!i?'open':''}><summary>${t}${icon('ChevronDown')}</summary><p>${d}</p></details>`).join('')}<div class="row wrapbtn">${btn('make','매드무비 만들기','Upload','primary')}${outLink('outline')}${outEntry()}</div><div class="legacy-rec">${btn('recorder','자체 녹화 앱 베타 안내','','subtle')}</div></section>`
 }
@@ -96,19 +91,23 @@ async function library(){
  try{rows=await api('videos')}catch(e){if(body.isConnected)body.innerHTML=empty('Info','목록을 불러오지 못했어요',esc(e.message),btn('retry','다시 시도','RefreshCw','primary'));return}
  if(!body.isConnected)return
  videos=rows
+ const usage=document.createElement('div')
+ usage.className='usage row'
+ usage.innerHTML='<b>'+ (user.plan==='pro'?'Pro':'Basic')+' · '+rows.filter(v=>v.kind==='edit').length+' / '+(user.plan==='pro'?100:10)+'</b>'+btn('plan','요금제 변경','','subtle')
+ body.before(usage)
  if(!videos.length){body.innerHTML=empty('FolderOpen','아직 저장된 영상이 없어요','첫 플레이 영상을 불러와 매드무비를 만들어 보세요.',btn('make','영상 불러오기','Upload','primary'));return}
  body.innerHTML='<div class="sectionHead filters"><div class="row">'+['전체','매드무비','원본'].map((t,i)=>btn('filter',t,'',i?'pill':'pill active','data-i="'+i+'"')).join('')+'</div><input type="search" id="search" placeholder="제목, 챔피언 검색" aria-label="영상 검색"></div><div class="list"></div>'
  $('#search').oninput=drawList;drawList()
 }
 function drawList(){
  const s=$('#search').value.trim().toLowerCase(),kind=['','edit','original'][$('.filters .active').dataset.i]
- $('.list').innerHTML=videos.filter(v=>(!kind||v.kind===kind)&&(v.title+' '+v.champ).toLowerCase().includes(s)).map(v=>`<article><button class="poster" data-op="watch" data-id="${v.id}">${v.cover?'<img loading="lazy" src="'+esc(v.poster||('/api/videos/'+v.id+'/poster'))+'" alt="">':icon('Film',38)}<span>${clock(v.seconds)}</span></button><div class="sectionHead"><button class="filename" data-op="watch" data-id="${v.id}">${esc(v.title)}</button>${btn('watch','','Ellipsis','circle','aria-label="영상 관리" data-id="'+v.id+'"')}</div><p>${v.kind==='edit'?'매드무비':'원본'} · ${new Date(v.created).toLocaleDateString('ko-KR')} · ${(v.size/1048576).toFixed(1)} MB</p></article>`).join('')||'<p>조건에 맞는 영상이 없어요.</p>'
+ $('.list').innerHTML=videos.filter(v=>(!kind||v.kind===kind)&&(v.title+' '+v.champ).toLowerCase().includes(s)).map(v=>`<article><button class="poster" data-op="watch" data-id="${v.id}">${v.cover?'<img loading="lazy" src="'+esc(v.poster||('/api/videos/'+v.id+'/poster'))+'" alt="">':icon('Film',38)}<span>${clock(v.seconds)}</span></button><div class="sectionHead"><button class="filename" data-op="watch" data-id="${v.id}">${esc(v.title)}</button>${btn('watch','','Ellipsis','circle','aria-label="영상 관리" data-id="'+v.id+'"')}</div><p>${v.kind==='edit'?'매드무비':'원본'} · ${new Date(v.created).toLocaleDateString(document.documentElement.lang)} · ${(v.size/1048576).toFixed(1)} MB</p></article>`).join('')||'<p>조건에 맞는 영상이 없어요.</p>'
 }
 async function watch(id){
  const v=videos.find(v=>v.id===id),src=cloud?await cloud.url(v):'/api/videos/'+id,tag='data-id="'+id+'"'
  const [videoLink,posterLink]=cloud?await Promise.all([cloud.url(v,false,true),v.cover?cloud.url(v,true,true):'']):[src+'?download',src+'/poster']
  if(cloud&&(!user||user.id!==v.user_id||page!=='library'))return
- dialog(`<video controls autoplay playsinline src="${esc(src)}"></video><div class="pad"><h2>${esc(v.title)}</h2><p>${esc(v.champ)} ${esc(v.style)} · ${clock(v.seconds)}</p>
+ dialog(`<video controls autoplay playsinline src="${esc(src)}"></video><div class="pad"><h2 translate="no">${esc(v.title)}</h2><p>${esc(v.champ)} ${esc(v.style)} · ${clock(v.seconds)}</p>
  <div class="row wrapbtn"><a href="${esc(videoLink)}" download="${esc(v.title)}.${v.format}" class="primary">${icon('Download')} 영상</a>${v.cover?'<a href="'+esc(posterLink)+'" download="cover.jpg" class="outline">썸네일</a>':''}
  ${btn('reedit','편집','Scissors','outline',tag)}${btn('rename','','SquarePen','circle',tag+' aria-label="이름 변경"')}${btn('delete','','Trash2','circle danger',tag+' aria-label="삭제"')}</div></div>`,'large')
 }
@@ -119,15 +118,22 @@ async function op(a,b){
  case 'close':closeDialog();pending=null;break
  case 'login':case 'signup':auth(a==='signup');break
  case 'eye':{let e=$('.password input');e.type=e.type==='text'?'password':'text';b.innerHTML=icon(e.type==='text'?'EyeOff':'Eye');break}
- case 'profile':dialog(`<div class="pad"><h2>${esc(user.name)}</h2><p>${esc(user.email)}</p>${btn('logout','로그아웃','LogOut','outline wide')}</div>`);break
+ case 'profile':dialog(`<div class="pad"><h2 translate="no">${esc(user.name)}</h2><p>${esc(user.email)}</p><p><b>${user.plan==='pro'?'Pro · 100':'Basic · 10'}</b> <span>매드무비</span></p>${btn('plan','요금제 변경','','primary wide')}${btn('logout','로그아웃','LogOut','outline wide')}</div>`);break
+ case 'plan':
+  dialog('<div class="pad"><h2>요금제 변경</h2>'+plans(user.plan)+'<p>Basic으로 바꿔도 저장한 영상은 유지돼요. 10개 이상이면 새로 저장할 수 없어요.</p>'+btn('applyPlan','변경하기','','primary wide')+'</div>');break
+ case 'applyPlan':{
+  b.disabled=true
+  try{
+   user=await api('plan','POST',{plan:$('input[name=plan]:checked').value})
+   account();closeDialog();toast('요금제를 변경했어요.')
+   if(page==='library')await library()
+  }finally{b.disabled=false}
+  break
+ }
  case 'logout':if(sourceId&&page==='make'){if(busy){toast('작업이 끝난 뒤 로그아웃하세요.');return}resetMedia();maker()} await api('logout','POST',{});closeDialog();user=null;videos=[];account();if(page==='library')library();toast('로그아웃했어요.');break
  case 'make':location.hash='make';break
  case 'recorder':recorderInfo();break
- case 'compare':dialog('<div class="pad"><h2>편집 스타일 비교</h2>'+presets.map((p,j)=>'<button data-op="choose" data-i="'+j+'" class="compare" style="'+art(j)+'"><b>'+p[0]+'</b>'+p[5]+'</button>').join('')+'</div>','large');break
- case 'preview':preview(i);break
- case 'next':case 'prev':preview((Number(modal.dataset.i)+(a==='next'?1:3))%4);break
- case 'choose':selected=i;closeDialog();location.hash='make';break
- case 'privacy':if(cloud){dialog('<div class="pad"><h2>개인정보 안내</h2><p>Outplayed 폴더를 연결하면 이 브라우저에 폴더 접근 정보와 처리한 파일 경로를 기억합니다. 폴더 연결 화면에서 해제할 수 있어요. 원본 삭제를 명시적으로 선택할 때만 PC 파일을 지웁니다.</p><p>회원 인증과 닉네임 관리는 Supabase Auth를 사용합니다. 공용 PC에서는 사용 후 로그아웃해 주세요.</p><p>선택한 영상과 썸네일은 저장을 누를 때만 Supabase 비공개 저장소로 전송됩니다. 보관함에서 삭제하면 클라우드 파일과 목록이 삭제됩니다. 다운로드한 파일은 유지됩니다.</p><p>챔피언 목록과 일러스트는 Riot Data Dragon에서 받습니다. 영상이나 닉네임은 Riot에 전송하지 않습니다.</p><p>Vercel Web Analytics로 방문자 수와 페이지 조회수를 집계합니다. 이메일, 닉네임, 영상 파일은 방문 통계에 포함하지 않습니다.</p></div>');break}dialog('<div class="pad"><h2>개인정보 안내</h2><p>이 PC의 서버에 이메일, 닉네임, 해시 처리한 비밀번호를 저장합니다. 로그인 쿠키의 유효기간은 7일입니다.</p><p>보관함에 저장한 영상은 로그인한 계정에서만 열 수 있습니다. 보관함에서 삭제하면 이 서버의 영상과 썸네일도 삭제됩니다. 별도로 다운로드한 파일은 유지됩니다.</p></div>');break
+ case 'privacy':if(cloud){dialog('<div class="pad"><h2>개인정보 안내</h2><p>Outplayed 폴더를 연결하면 이 브라우저에 폴더 접근 정보와 처리한 파일 경로를 기억합니다. 폴더 연결 화면에서 해제할 수 있어요. 원본 삭제를 명시적으로 선택할 때만 PC 파일을 지웁니다.</p><p>회원 인증과 닉네임 관리는 Supabase Auth를 사용합니다. 공용 PC에서는 사용 후 로그아웃해 주세요.</p><p>보관함에 저장하면 영상과 썸네일을 Supabase에 업로드해요. 이메일 전송을 선택하면 완성본을 임시로 업로드하고 Resend로 24시간 링크를 보내요. 보관함에서 삭제하면 클라우드 파일과 목록이 삭제됩니다. 다운로드한 파일은 유지됩니다.</p><p>챔피언 목록과 일러스트는 Riot Data Dragon에서 받습니다. 영상이나 닉네임은 Riot에 전송하지 않습니다.</p><p>Vercel Web Analytics로 방문자 수와 페이지 조회수를 집계합니다. 이메일, 닉네임, 영상 파일은 방문 통계에 포함하지 않습니다.</p></div>');break}dialog('<div class="pad"><h2>개인정보 안내</h2><p>이 PC의 서버에 이메일, 닉네임, 해시 처리한 비밀번호를 저장합니다. 로그인 쿠키의 유효기간은 7일입니다.</p><p>보관함에 저장한 영상은 로그인한 계정에서만 열 수 있습니다. 보관함에서 삭제하면 이 서버의 영상과 썸네일도 삭제됩니다. 별도로 다운로드한 파일은 유지됩니다.</p></div>');break
  case 'filter':$('.filters .active').classList.remove('active');b.classList.add('active');drawList();break
  case 'watch':await watch(id);break
  case 'retry':await library();break
@@ -143,7 +149,7 @@ let incoming=null
 function route(){
  let next=location.hash.slice(1)||'home';if(!['home','make','guide','library'].includes(next))next='home'
  if(busy||outplayed.isProcessing()&&modal.open){history.replaceState(null,'','#'+page);toast('작업을 먼저 완료하거나 취소해 주세요.');return}
- if(page==='make'&&file&&!confirm('편집 화면을 나가면 저장하지 않은 작업이 사라져요. 이동할까요?')){history.replaceState(null,'','#make');return}
+ if(page==='make'&&file&&!confirm(studioText('편집 화면을 나가면 저장하지 않은 작업이 사라져요. 이동할까요?'))){history.replaceState(null,'','#make');return}
  if(page==='make'&&file)resetMedia()
  page=next;closeDialog();window.scrollTo(0,0)
  $$('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+page))
@@ -157,5 +163,4 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-op]');if(b
 window.onhashchange=route
 window.onbeforeunload=e=>{if(busy){e.preventDefault();e.returnValue=''}}
 if(cloud)window.addEventListener('storage',e=>{if(e.key?.startsWith('sb-')&&e.key.endsWith('-auth-token')&&!busy){api('me').then(u=>{if(u?.id!==user?.id){user=u;videos=[];closeDialog();account();if(page==='library')library();if(sourceId){resetMedia();maker()}}}).catch(()=>{})}})
-outplayed.init().catch(()=>{})
 if(location.protocol==='file:'){account();route();toast('계정과 보관함은 Start.cmd로 실행해 주세요.')}else api('me').then(u=>user=u).catch(()=>toast('서버 연결을 확인해 주세요.')).finally(()=>{account();route()})
