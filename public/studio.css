@@ -41,3 +41,8 @@
 #listen audio{width:70%;height:36px}
 #listen a{color:var(--accent);font-size:.85rem}
 .export-view .rift{margin:20px auto}
+
+.out-decision video{display:block;width:100%;max-height:24vh;object-fit:contain;border-radius:12px;background:#08090a;margin:8px 0}
+.out-decision .out-attached{color:var(--accent);font-weight:700;margin:12px 0 0}
+.out-panel .out-scan{font-variant-numeric:tabular-nums;margin:6px 0}
+.out-panel .out-recent{max-height:29vh;overflow:auto}

@@ -23,12 +23,12 @@ root.map.set(lol.name,lol);root.map.set(other.name,other)
 const first=lol.add('existing.mp4')
 let rendered=false, sent=''
 const ctx=vm.createContext({
- Date:class extends Date{static now(){return time}},crypto,File,Blob,console,Error,
+ Date:class extends Date{static now(){return time}},crypto,File,Blob,URL,console,Error,
  window:{isSecureContext:true,showDirectoryPicker:async opts=>{assert.equal(opts.mode,'read');return root}},
  document:{hidden:false},navigator:{locks:{request:async(_,f)=>f()}},
  history:{pushState:(_,__,url)=>assert.equal(url,'#make')},
  cuts:[[0,10]],page:'home',busy:false,file:null,modal,selected:0,presets:[['IMPACT']],route:()=>ctx.page='make',
- icon:()=>'',esc:String,clock:String,btn:(id,name)=>id+name, $:s=>s==='#out-error'?error:null,$$:()=>[],
+ icon:()=>'',esc:String,studioText:String,clock:String,btn:(id,name)=>id+name, $:s=>s==='#out-error'?error:null,$$:()=>[],
  dialog:(html,cls)=>Object.assign(modal,{html,className:cls,open:true}),closeDialog:()=>Object.assign(modal,{open:false,className:''}),
  toast:s=>answered=s,
  openMedia:async (f,record,mode)=>{assert.equal(mode,undefined);sent=f.name},user:{id:1},beginResult(){},failResult(){},exportMovie:async ()=>{rendered=true;renders++},
@@ -41,6 +41,7 @@ globalThis.watcher=outplayed`,ctx)
 const action=(name,i)=>ctx.watcher.handle('out-'+name,{dataset:{i}})
 const scan=()=>action('refresh')
 const quiet=async()=>{time+=21000;await scan()}
+time+=13*3600000
 await action('connect')
 assert.deepEqual([...saved.seen],['League of Legends/existing.mp4'])
 time+=100
@@ -84,9 +85,60 @@ lol.add('changed.mp4','different file')
 await action('delete')
 assert.ok(lol.map.has('changed.mp4'));assert.match(error.textContent,/다른 파일/)
 await action('keep')
+// The file that replaced the original prompt is a separate recording.
+await quiet()
+assert.match(modal.html,/changed.mp4/)
+assert.ok(!modal.html.includes('out-delete'))
+await action('keep')
 lol.add('review.mp4')
 await scan();await quiet()
 await action('review')
 assert.equal(sent,'review.mp4');assert.equal(renders,1)
 await action('clear');assert.equal(saved,null);assert.ok(lol.map.has(sent))
+// A match finished while disconnected. Recover just the newest one safely.
+time+=3000
+lol.add('catchup.mp4')
+await action('connect');await quiet()
+assert.match(modal.html,/catchup.mp4/)
+assert.match(modal.html,/녹화 영상 자동 첨부 완료/)
+assert.ok(!modal.html.includes('out-delete'))
+await action('review')
+assert.equal(sent,'catchup.mp4')
+await quiet();assert.ok(!modal.open)
+// A new match reuses a filename and is still growing at connect time.
+time+=500
+const growing=lol.add('existing.mp4','new recording')
+ctx.document.hidden=true
+await scan();await quiet()
+assert.ok(!modal.open)
+ctx.document.hidden=false
+await scan()
+assert.match(modal.html,/existing.mp4/)
+assert.ok(!modal.html.includes('out-delete'))
+await action('keep')
+// Nested capture with preserved mtime and another unreadable file.
+const nested=['Sessions','2026','December','30','Match','LoL_Game'].reduce((d,k)=>{
+ const child=folder(k);d.map.set(k,child);return child
+},root)
+const locked=lol.add('locked.mp4')
+locked.getFile=async()=>{throw Object.assign(Error('locked'),{name:'NotReadableError'})}
+const moved=nested.add('game.mp4')
+moved.file=new File(['data'],'game.mp4',{lastModified:1})
+root.queryPermission=async()=>'prompt'
+await scan()
+assert.match(ctx.watcher.status(),/허용/)
+root.queryPermission=async()=>'granted'
+ctx.file={name:'draft.mp4'}
+await scan();await quiet()
+assert.match(modal.html,/game.mp4/)
+assert.ok(!modal.html.includes('out-delete'))
+ctx.confirm=()=>false
+await action('review')
+assert.equal(sent,'catchup.mp4')
+ctx.confirm=()=>true
+await action('review')
+assert.equal(sent,'game.mp4')
+assert.ok(lol.map.has('existing.mp4'))
+await action('clear')
+console.log('PASS: recovery, preview, nested recordings, permission, draft protection, replacement, background')
 console.log('PASS: baseline, game scope, growth, unreadable files, denied permission, same-size change, exact delete, render once, changed identity, disconnect')

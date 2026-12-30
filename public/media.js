@@ -68,6 +68,9 @@ function maker(){
  <p class="note" id="hint" style="margin-top:24px">${icon('Lock',16)} 보관함 저장이나 이메일 전송을 선택할 때만 영상을 업로드해요.</p></section>`
  $('#pick').onchange=e=>{if(e.target.files[0])openMedia(e.target.files[0]).catch(err=>toast(err.message));e.target.value=''}
  const drop=$('.drop')
+ if(location.search==='?watchTest=1'){
+  drop.innerHTML='<h2>Outplayed 자동 첨부 진단</h2><p>브라우저에 6초짜리 샘플만 저장해요. 진단 시작 후 약 25초 기다려 주세요. 실제 녹화 폴더는 그대로 유지돼요.</p>'+btn('out-test','진단 시작','','primary')
+ }
  if(location.search&&new URLSearchParams(location.search).get('sample')==='1'){
   const demo=document.createElement('button')
   demo.className='outline';demo.textContent='Test export · 4 s';drop.append(demo)
