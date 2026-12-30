@@ -22,24 +22,20 @@ const frames=sequence(t=>({
  life:t>=14&&t<24?.03:.8
 }))
 const scenes=get(frames)
-assert.deepEqual(scenes.map(x=>x.count),[3,1,2])
-assert.equal(scenes[1].low,14)
-const strict=choose(scenes,90,'strict')
-assert.equal(strict.length,2)
-assert.equal(strict[0].scene.low,14)
-assert.deepEqual(strict[1].scene.hits,[49.5,54.5,60.5])
-assert.equal(choose(scenes,90,'life').length,1)
-assert.equal(choose(scenes,90,'focus').length,3)
-assert.ok(choose(scenes,90,'strict').reduce((s,[a,b])=>s+b-a,0)<50)
-assert.deepEqual(choose(scenes,3,'focus'),[])
+assert.deepEqual(scenes.map(x=>x.count),[3,2,1])
+assert.equal(scenes[2].low,14)
+const selected=choose(scenes,90)
+assert.equal(selected.length,3)
+assert.deepEqual(selected[1].scene.hits,[49.5,54.5,60.5])
+assert.deepEqual(choose(scenes,3),[])
 const single=get(sequence(t=>({k:t>=20?4:3,life:t>=18?.6:1})))
-assert.equal(choose(single,60,'strict').length,0)
-assert.equal(choose(single,60,'wide').length,1)
+assert.equal(choose(single,60).length,1)
 const timeline=await scan(1800,async t=>{
- const {t:_,...f}=frames[Math.min(89,t)]
+ const {t:_,...f}=frames[Math.min(89,Math.floor(t))]
  return f
 },()=>{})
-assert.equal(choose(timeline.scenes,90,'strict').length,2)
+assert.equal(choose(timeline.scenes,90).length,3)
 assert.ok(timeline.samples<600)
 assert.equal((await scan(90,async()=>({}),()=>{})).scenes.length,0)
-console.log('PASS: no filler, OCR outlier, missing readings, death, survival, kill grouping, timing, filters, sparse scan')
+console.log('PASS: no filler, OCR outlier, missing readings, death, survival, kill grouping, timing, ranking, sparse scan')
+

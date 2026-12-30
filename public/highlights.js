@@ -251,7 +251,7 @@ function detect(samples,duration,extra=[]){
  for(let i=2;i+1<valid.length;i++){
   const [prev,b,n,after]=valid.slice(i-2,i+2)
   if(!confirms(prev,b)||!near(b,n)||!confirms(n,after)||n.d<b.d||n.d>b.d+1||n.a<b.a||n.a>b.a+4)continue
-  const t=(b.t+n.t)/2
+  const t=n.killTime??(b.t+n.t)/2
   if(n.k>b.k&&n.k-b.k<=5)events.push({t,from:b.k,to:n.k,d:b.d})
   else if(n.k===b.k&&n.a>b.a&&(n.enemies||b.enemies||n.drop>.08||b.drop>.08))events.push({t,from:b.k,to:n.k,d:b.d,assist:true})
  }
@@ -298,7 +298,7 @@ function detect(samples,duration,extra=[]){
   if(f.overlay||!f.enemies||f.enemies>5||closest(f.t,9,8))continue
   const run=valid.filter(b=>b.t>=f.t-3&&b.t<=f.t&&!b.overlay)
   const loss=run.reduce((n,b)=>n+b.burst,0)
-  if((loss>.53&&f.drop>.04||f.enemies>=2&&f.drop>.22)&&run.some(b=>b!==f&&b.enemies)){
+  if((loss>.53&&f.me||f.enemies>=2&&f.drop>.22)&&run.some(b=>b!==f&&b.enemies)){
    groups.push({peak:f.t,first:f.t,hits:[f.t],from:0,to:0,d:f.d,trade:true})
   }
  }
@@ -376,15 +376,18 @@ function detect(samples,duration,extra=[]){
   if(backdoor){start=Math.max(0,peak-9);end=Math.min(duration,peak+5)}
   end=Math.min(duration,end)
   if(end-start<.5)continue
-  const title=[backdoor?'역전 백도어 후보':'',win?'수적 열세 교전 승리 추정':solo?'1대2 또는 1대3 승리 추정':'',low!=null?(surrounded?'다대일 5% 생존 추정':'체력 5% 이하 생존 추정'):'',
+  const title=[backdoor?'역전 백도어 후보':'',win?'수적 열세 교전 승리 추정':solo?'1대2 또는 1대3 승리 추정':'',low!=null&&!count&&!damage?(surrounded?'다대일 5% 생존 추정':'체력 5% 이하 생존 추정'):'',
    count>=2?count+'킬 연속':count?'교전 중 처치':g.assist?'어시스트':g.trade||damage?'집중 교전':''].filter(Boolean).join(' · ')
   const reason=[to>from?'킬 '+from+' → '+to:'',level?'Lv.'+level:'',low!=null?'8초 이상 생존 확인':lost>.05?'체력 약 '+Math.round(lost*100)+'%p 감소':'',
    damage?'처치 대상에게 준 기록 피해 '+Math.round(damage):burst>.1?'주변 적 체력 감소 약 '+Math.round(burst*100)+'%p':'',
    official.length?'기록 #'+[...new Set(official.map(v=>v.id))].join(' · #'):'',surrounded?'적 2명 이상 접근 추정':''].filter(Boolean).join(' · ')
-  const score=Math.round((backdoor?330:0)+(win?145:solo?75:0)+(surrounded?80:0)+(low!=null?155:0)+
-   (count>=3?270:count===2?112:count?48:0)+count*12+lost*65+Math.min(2,pressure)*36+(g.assist?15:0))
+  const execution=burst>=.45&&fight.some(f=>f.me&&f.enemies&&f.enemies<=3)
+  const score=Math.round((backdoor?420:0)+(win?100:solo?85:0)+(surrounded?5:0)+(low!=null?4:0)+
+   (count?130+95*(count-1):0)+Math.min(2,pressure)*(damage?120:55)+(execution?35:0)+(g.assist?18:0))
+  const impact=official.filter(v=>v.kills||v.damage>=600||v.backdoor).at(-1)?.t??
+   events.filter(v=>!v.assist&&hits.includes(v.t)).at(-1)?.t??(backdoor?peak:null)
   const centers=fight.filter(f=>f.me).map(f=>({t:f.t,x:f.me.x/960,y:(f.me.y+48)/540}))
-  scenes.push({start,end,peak,hits,title,reason,score,count,low,win,solo,backdoor,surrounded,damage,centers})
+  scenes.push({start,end,peak,hits,title,reason,score,impact,count,low,win,solo,backdoor,surrounded,damage,centers})
  }
  return scenes.sort((a,b)=>b.score-a.score||a.peak-b.peak)
 }
@@ -433,17 +436,15 @@ function matchEvents(json,players,offset=0){
  }
  return results.sort((a,b)=>a.t-b.t)
 }
-function choose(scenes,limit,mode='rank',top=8){
- const cuts=[]
- let remaining=limit
+function choose(scenes,limit,duration=Infinity,pinned=[]){
+ const cuts=[...pinned]
+ let remaining=limit-pinned.reduce((n,[a,b])=>n+b-a,0)
+ const top=duration<120?5:10
  for(const s of [...scenes].sort((a,b)=>b.score-a.score)){
-  if(cuts.length>=top)break
-  if(mode==='focus'&&!s.low&&s.count<2)continue
-  if(mode==='strict'&&!s.low&&s.count<3)continue
-  if(mode==='multi'&&s.count<2||mode==='life'&&!s.low)continue
-  if(s.end-s.start>remaining+.001||cuts.some(([a,b])=>s.start<b+1&&s.end>a-1))continue
-  const cut=[s.start,s.end]
-  cut.scene=s;cuts.push(cut)
+  const n=cuts.length-pinned.length
+  if(n>=top||n>=5&&s.score<100)break
+  if(s.score<15||s.end-s.start>remaining+.001||cuts.some(([a,b])=>s.start<b+1&&s.end>a-1))continue
+  cuts.push(Object.assign([s.start,s.end],{scene:s}))
   remaining-=s.end-s.start
  }
  return cuts.sort((a,b)=>a[0]-b[0])
@@ -475,6 +476,20 @@ async function scan(duration,read,progress){
   await add(u)
  }
  const all=[...frames.values()].sort((a,b)=>a.t-b.t)
+ // Refine confirmed counter changes without adding samples to the scoring window.
+ const good=all.filter(f=>f.conf>=.665)
+ for(let i=1;i+1<good.length;i++){
+  const a=good[i-1],b=good[i]
+  if(b.k!==a.k+1||good[i+1].k<b.k||b.t-a.t>1.5)continue
+  let lo=a.t,hi=b.t
+  for(let j=0;j<4;j++){
+   const mid=(lo+hi)/2,f=await read(mid)
+   if(!(f.conf>=.665)||f.k!==a.k&&f.k!==b.k)break
+   if(f.k===a.k)lo=mid
+   else hi=mid
+  }
+  b.killTime=(lo+hi)/2
+ }
  return {scenes:detect(all,duration),readings:all.filter(f=>f.conf).length,samples:all.length,frames:all}
 }
 return {readScore,readLife,readLevel,readField,matchEvents,detect,choose,scan}

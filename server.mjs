@@ -18,6 +18,9 @@ db.exec('CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQ
 'CREATE INDEX IF NOT EXISTS library_idx ON videos(uid,created DESC)')
 if(!db.prepare('PRAGMA table_info(users)').all().some(c=>c.name==='plan'))
  db.exec("ALTER TABLE users ADD COLUMN plan TEXT NOT NULL DEFAULT 'basic' CHECK(plan IN ('basic','pro'))")
+if(!db.prepare('PRAGMA table_info(users)').all().some(c=>c.name==='remaining'))
+ db.exec("ALTER TABLE users ADD COLUMN remaining INTEGER NOT NULL DEFAULT 100")
+db.exec('CREATE TABLE IF NOT EXISTS receipts(uid INTEGER REFERENCES users ON DELETE CASCADE,job TEXT,PRIMARY KEY(uid,job))')
 const run=(sql,...args)=>db.prepare(sql).run(...args),get=(sql,...args)=>db.prepare(sql).get(...args)
 let codecs
 const port=Number(process.env.PORT||4273),srv=createServer((req,res)=>route(req,res).catch(e=>{
@@ -124,6 +127,25 @@ async function route(req,res){
  }
  if(!user)bad('로그인이 필요합니다.',401)
  const uid=user.id
+ if(p==='/api/pack'&&method==='POST'){
+  const {job,renew}=await json(req)
+  const {plan,remaining}=get('SELECT plan,remaining FROM users WHERE id=?',uid)
+  if(plan!=='pro')bad('Pro required',403)
+  if(!job){
+   if(renew===true&&!remaining){run('UPDATE users SET remaining=100 WHERE id=?',uid);return send(100)}
+   return send(remaining)
+  }
+  if(typeof job!=='string'||!/^[a-f0-9-]{36}$/i.test(job))bad('Invalid job')
+  if(get('SELECT 1 FROM receipts WHERE uid=? AND job=?',uid,job))return send(remaining)
+  if(!remaining)return send(-1)
+  db.exec('BEGIN IMMEDIATE')
+  try{
+   run('INSERT INTO receipts VALUES(?,?)',uid,job)
+   run('UPDATE users SET remaining=remaining-1 WHERE id=?',uid)
+   db.exec('COMMIT')
+  }catch(e){db.exec('ROLLBACK');throw e}
+  return send(remaining-1)
+ }
  if(p==='/api/plan'&&method==='POST'){
   const {plan}=await json(req)
   if(!['basic','pro'].includes(plan))bad('Invalid plan')

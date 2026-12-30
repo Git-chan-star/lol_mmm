@@ -47,6 +47,7 @@ async function api(path,method,data,expected){
  }
  if(path==='logout'){check(await client.auth.signOut({scope:'local'}),'로그아웃에 실패했어요.');return true}
  await session(expected)
+ if(path==='pack'&&method==='POST')return check(await client.rpc('demo_pack',{job_id:data.job||null,renew:data.renew===true}))
  if(path==='plan'&&method==='POST'){
   if(!['basic','pro'].includes(data.plan))throw Error('Invalid plan')
   return profile(check(await client.auth.updateUser({data:{plan:data.plan}})).user)

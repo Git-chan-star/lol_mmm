@@ -6,8 +6,11 @@ const {plan,mix}=require('./public/timeline.js')
 const frames=Array.from({length:600},(_,t)=>({t,k:Math.floor(t/24),d:0,a:0,conf:1,level:10,life:.8}))
 const ranked=detect(frames,600)
 assert.equal(ranked.length,24)
-assert.equal(choose(ranked,90).length,8)
-assert.equal(choose(ranked,90,'rank',3).length,3)
+assert.equal(choose(ranked,90).length,10)
+assert.equal(choose(ranked,90,100).length,5)
+assert.equal(choose(ranked.map(s=>({...s,score:40})),90).length,5)
+const pin=[22,25],auto=choose(ranked,120,600,[pin])
+assert.ok(auto.includes(pin)&&auto.length===11&&!auto.some(c=>c.scene===ranked[0]))
 for(let i=20;i<24;i++)Object.assign(frames[i],{enemies:4,allies:3})
 for(let i=23;i<27;i++)Object.assign(frames[i],{life:.03})
 for(let i=24;i<30;i++)Object.assign(frames[i],{enemies:0,me:{x:450,y:201}})
@@ -63,4 +66,17 @@ for(const slow of [true,false]){
   total+=audio.length
  }
 }
+for(const mode of ['pulse','drift']){
+ const song=require('./public/timeline.js').score(mode)
+ assert.ok(song.length>480000&&song.data[0].some(x=>x>.1))
+}
+const plain=plan([Object.assign([0,2],{scene:{hits:[1],impact:null}})],true)[0]
+assert.equal(plain.frames,60)
+assert.deepEqual(plain.hits,[])
+const constant=new AudioBuffer({sampleRate:48000,length:48000,numberOfChannels:1})
+constant.data[0].fill(1)
+const mixed=await mix({...plain,hits:[1]},null,constant,0,.5,()=>{})
+assert.ok(mixed.data[0][48000]<mixed.data[0][30000]*.6)
+const outro=await mix({frames:45,start:60,ending:true},null,constant,0,.5,()=>{})
+assert.ok(outro.data[0].at(-1)<.001)
 console.log('PASS: top N, disadvantage, separate survival horizon, timeline, 24 sync markers with cuts, speed changes and resampling')

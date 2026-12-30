@@ -27,7 +27,7 @@ function paint(ctx,frame,c,t){
  const hit=c.hits.reduce((p,k)=>Math.abs(k-t)<Math.abs(p-t)?k:p,Infinity)
  const dt=t-hit,primary=hit===c.hits.at(-1)
  const rise=smooth((dt+.65)/.63),release=1-smooth((dt-.055)/.55)
- const push=rise*release*(primary?1:.54)
+ const push=rise*release*((c.scene?.score??200)>=175?1:.48)
  const snap=smooth((dt+.065)/.084)*(1-smooth((dt-.019)/.17))*(primary?1:.62)
  // Blend nearby HUD observations so the crop never snaps between detections.
  let fx=.5,fy=.5,weight=1
@@ -54,7 +54,7 @@ function paint(ctx,frame,c,t){
   const shade=ctx.createRadialGradient(w*fx,h*fy,h*.19,w*fx,h*fy,h*.84)
   shade.addColorStop(0,'#00000000');shade.addColorStop(1,'rgba(2,8,20,'+(.48*push)+')')
   ctx.fillStyle=shade;ctx.fillRect(0,0,w,h)
-  ctx.fillStyle='rgba(222,246,255,'+(.072*snap+.12*join)+')';ctx.fillRect(0,0,w,h)
+  ctx.fillStyle='rgba(222,246,255,'+(.072*snap+.025*join)+')';ctx.fillRect(0,0,w,h)
  }
  if(c.scene?.low&&zoom>1.001){
   const a=frame.width,b=frame.height
@@ -70,11 +70,13 @@ async function renderMovie({forceWebM=false}={}){
  const plan=Timeline.plan(cuts,true),fps=Timeline.fps
  const owner=user?.id
  for(const edit of plan)edit.start+=fps
- const total=plan.at(-1).start+plan.at(-1).frames,seconds=total/fps
+ const last=plan.at(-1).start+plan.at(-1).frames,tail=45,total=last+tail,seconds=total/fps
  const height=+$('#quality').value,width=height/9*16
  const c=canvas(width,height),ctx=c.getContext('2d')
  const volume=+$('#volume').value/100,musicVol=+$('#musicVol').value/100
- const bgm=$('#music').files[0]
+ const style=$('#track').value
+ const bgm=style==='file'?$('#music').files[0]:null
+ if(style==='file'&&!bgm)throw Error('음악 파일을 선택해 주세요.')
  const max=height===1080?10000000:6000000
  const bitrate=cloud&&$('#bitrate').value==='cloud'?Math.min(max,Math.floor(42000000*8/seconds-128000)):max
  $('#source').pause();$('#result video')?.pause();$('#result').hidden=true
@@ -89,7 +91,8 @@ async function renderMovie({forceWebM=false}={}){
   if(audio&&volume&&!await audio.canDecode())throw Error('게임 소리 코덱을 지원하지 않아요. AAC 또는 Opus 원본을 사용하세요.')
   const sink=new M.CanvasSink(video,{poolSize:3})
   const audioSink=audio&&volume?new M.AudioBufferSink(audio):null
-  const music=bgm?await new OfflineAudioContext(2,1,48000).decodeAudioData(await bgm.arrayBuffer()):null
+  const music=bgm?await new OfflineAudioContext(2,1,48000).decodeAudioData(await bgm.arrayBuffer()):style==='off'||!musicVol?null:
+   Timeline.score(style==='auto'?(plan.some(x=>x.scene?.score>=200)||plan.length>=5?'pulse':'drift'):style)
   const withAudio=!!(audioSink||music)
   const mp4=!forceWebM&&await M.canEncodeVideo('avc',{width,height,bitrate})&&(!withAudio||await M.canEncodeAudio('aac',{numberOfChannels:2,sampleRate:48000,bitrate:128000}))
   const ext=mp4?'mp4':'webm'
@@ -126,6 +129,27 @@ async function renderMovie({forceWebM=false}={}){
    if(i!==edit.frames)throw Error('일부 프레임을 읽지 못해 제작을 중단했어요.')
    if(sound)await sound.add(pcm)
   }
+  const still=await createImageBitmap(c)
+  try{
+   for(let i=0;i<tail;i++){
+    ensure()
+    const t=i/(tail-1),k=1+.075*(1-(1-t)**3),a=smooth(t*4)
+    ctx.drawImage(still,width*(1-k)/2,height*(1-k)/2,width*k,height*k)
+    ctx.fillStyle='rgba(2,6,15,'+a*.7+')';ctx.fillRect(0,0,width,height)
+    ctx.fillStyle='#020409';ctx.fillRect(0,0,width,height*.105*a);ctx.fillRect(0,height*(1-.105*a),width,height*.105*a)
+    ctx.save();ctx.globalAlpha=a;ctx.textAlign='center'
+    ctx.translate(width/2,height*(.53+.06*(1-a)))
+    ctx.font='italic 900 '+height*.109+'px Arial';ctx.fillStyle='white'
+    ctx.fillText('ONE MORE ROUND',0,0,width*.85)
+    ctx.fillStyle='#c8ff68';ctx.fillRect(-width*.17*a,height*.04,width*.34*a,height*.005)
+    ctx.font='bold '+height*.036+'px Arial'
+    ctx.fillText($('#nick').value.trim()||champ||title,0,height*.13,width*.74)
+    ctx.restore()
+    ctx.fillStyle='rgba(0,0,0,'+smooth((t-.75)*4)+')';ctx.fillRect(0,0,width,height)
+    await vs.add((last+i)/fps,1/fps)
+   }
+  }finally{still.close()}
+  if(sound)await sound.add(await Timeline.mix({start:last,frames:tail,ending:true},null,music,0,musicVol,ensure))
   ensure();vs.close();sound?.close();await out.finalize();finished=true;ensure()
   const blob=new Blob([out.target.buffer],{type:'video/'+ext})
   if(blob.size<300)throw Error('영상 출력에 실패했어요. 해상도를 낮춰 주세요.')
