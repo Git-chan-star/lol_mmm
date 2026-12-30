@@ -1,5 +1,18 @@
 // Only static studio interface copy is eligible for translation.
 const studioLabels={
+ "샘플로 자동 첨부 진단":"Test automatic attachment with a sample",
+ "샘플을 저장했어요. 잠시 후 제작 여부를 물어봐요.":"Sample saved. The montage prompt will appear shortly.",
+ "Outplayed 자동 첨부 진단":"Outplayed attachment test",
+ "브라우저에 6초짜리 샘플만 저장해요. 진단 시작 후 약 25초 기다려 주세요. 실제 녹화 폴더는 그대로 유지돼요.":"We’ll save a 6-second sample in browser storage. Wait about 25 seconds after starting. Your recording folder is untouched.",
+ "진단 시작":"Start test",
+ "녹화 영상 자동 첨부 완료":"Recording attached automatically",
+ "새 녹화를 열면 현재 편집 중인 영상을 교체합니다.":"Opening this recording will replace the current edit.",
+ "녹화 폴더 확인 필요":"Check your recording folder",
+ "마지막 확인":"Last checked",
+ "녹화 파일":"Recordings",
+ "일부 파일이 잠겨 있어 다시 확인할게요.":"Some recordings are locked. We will try again.",
+ "영상이 보이지 않으면 Outplayed에서 Open Folder를 누르고 롤 영상이 있는 폴더를 선택하세요.":"No recordings? Use Open Folder in Outplayed and choose the folder containing your League videos.",
+ "파일 크기가 20초간 그대로이면 재생을 확인하고 자동으로 첨부해요.":"After 20 seconds without changes, we check playback and attach the recording automatically.",
 
  "시작 (분:초)": "Start (mm:ss)",
  "종료 (분:초)": "End (mm:ss)",
