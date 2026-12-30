@@ -26,3 +26,18 @@
 .delivery p{font-size:14px}
 .export-view .notice{color:#ccff80}
 @media(max-width:1050px){.bar nav{gap:12px}.language+.account{gap:10px;margin-left:10px}.bar{flex-wrap:wrap;height:auto;padding-block:12px;row-gap:12px}}
+
+#waitAd{margin:16px 0 24px;padding:22px 28px}
+#waitAd button{position:absolute;right:12px;top:12px;z-index:1;background:#17191d}
+.rift{margin-top:16px;max-width:60ch}
+.rift small{color:var(--accent);font-weight:800;letter-spacing:.13em}
+.rift p,#job .rift p{margin:6px 0 0;color:#e3e7eb;line-height:1.55;word-break:keep-all}
+#clips .cut{flex-wrap:wrap}
+#clips .cut label{display:flex;align-items:center;gap:6px;margin:0;font-size:.8rem;color:#b2b7c0}
+#clips .cut input{font-variant-numeric:tabular-nums;width:10ch;text-align:center;margin:0;padding:7px 4px}
+#sceneCount{width:auto;margin:0 0 0 10px}
+@media(max-width:740px){#clips .cut label{display:grid;gap:2px}#clips .cut input{width:9.6ch}}
+#listen{display:flex;gap:12px;align-items:center;margin:12px 0}
+#listen audio{width:70%;height:36px}
+#listen a{color:var(--accent);font-size:.85rem}
+.export-view .rift{margin:20px auto}

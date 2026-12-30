@@ -436,13 +436,13 @@ function matchEvents(json,players,offset=0){
  }
  return results.sort((a,b)=>a.t-b.t)
 }
-function choose(scenes,limit,duration=Infinity,pinned=[]){
+function choose(scenes,limit,duration=Infinity,pinned=[],requested=10){
  const cuts=[...pinned]
  let remaining=limit-pinned.reduce((n,[a,b])=>n+b-a,0)
- const top=duration<120?5:10
+ const top=Math.min(20,Math.max(1,Math.floor(requested)||10))
  for(const s of [...scenes].sort((a,b)=>b.score-a.score)){
   const n=cuts.length-pinned.length
-  if(n>=top||n>=5&&s.score<100)break
+  if(n>=top)break
   if(s.score<15||s.end-s.start>remaining+.001||cuts.some(([a,b])=>s.start<b+1&&s.end>a-1))continue
   cuts.push(Object.assign([s.start,s.end],{scene:s}))
   remaining-=s.end-s.start
@@ -461,7 +461,7 @@ async function scan(duration,read,progress){
  let previous
  const refine=new Set()
  for(let t=0;t<last;t+=step){
-  progress(t/last*.72,'본인 킬·데스·어시스트와 체력 바를 읽고 있어요.')
+  progress(t/last*.72)
   const s=await add(t)
   if(previous&&s.conf&&t-previous.t<=8&&(s.k>previous.k&&s.k-previous.k<=5||s.a>previous.a)||
     s.enemies>=2&&s.enemies<=5&&!s.overlay||s.base||s.life>0&&s.life<=.14||previous?.life>.4&&s.life>0&&previous.life-s.life>=.35){
@@ -472,7 +472,7 @@ async function scan(duration,read,progress){
  await add(last)
  let done=0
  for(const u of [...refine].sort((a,b)=>a-b)){
-  progress(.72+.28*done++/refine.size,'처치 전후와 생존 여부를 1초 간격으로 확인하고 있어요.')
+  progress(.72+.28*done++/refine.size)
   await add(u)
  }
  const all=[...frames.values()].sort((a,b)=>a.t-b.t)
