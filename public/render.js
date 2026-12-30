@@ -22,6 +22,35 @@ function intro(g,cover,t){
  g.fillStyle='#e7ffbf';g.fillRect(0,h*.992,w*t,h*.008)
  g.fillStyle='rgba(232,255,193,'+exit*.32+')';g.fillRect(0,0,w,h)
 }
+// Both recordings were dedicated to the public domain under CC0.
+const commonsTracks=Object.fromEntries(Object.entries({"trance":"b/b2/Frank_Nora_-_Trance_D_Base_Dance.ogg","west":"b/b0/Statusq_-_3_am_West_End.opus"}).map(([id,path])=>[id,{
+ url:'https://upload.wikimedia.org/wikipedia/commons/'+path,
+ credit:'https://commons.wikimedia.org/wiki/File:'+path.split('/').at(-1)
+}]))
+async function publicTrack(song){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000)
+ try{
+  activeUpload=controller
+  const response=await fetch(song.url,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'})
+  if(!response.ok)throw Error()
+  const bytes=await response.arrayBuffer()
+  ensure()
+  return await new OfflineAudioContext(2,1,48000).decodeAudioData(bytes)
+ }catch{
+  ensure()
+  throw Error('음악을 불러오지 못했어요. 다른 곡을 선택하거나 다시 시도해 주세요.')
+ }finally{clearTimeout(timer);activeUpload=null}
+}
+function assignEffects(plan){
+ let pool=[],last
+ for(const c of plan){
+  if(!c.hits.length)continue
+  if(!pool.length)pool=['echo','prism','flare','tunnel']
+  const options=pool.filter(k=>k!==last)
+  c.fx=last=options[Math.floor(Math.random()*options.length)]
+  pool.splice(pool.indexOf(last),1)
+ }
+}
 function paint(ctx,frame,c,t){
  const {width:w,height:h}=ctx.canvas
  const hit=c.hits.reduce((p,k)=>Math.abs(k-t)<Math.abs(p-t)?k:p,Infinity)
@@ -36,12 +65,45 @@ function paint(ctx,frame,c,t){
   fx+=a*f.x;fy+=a*f.y;weight+=a
  }
  fx/=weight;fy/=weight
- const zoom=1+.124*push+.088*snap
+ const fxMode=c.fx||'echo'
+ const zoom=1+(fxMode==='tunnel' ? .18 : fxMode==='flare' ? .07 : .124)*push+(fxMode==='prism' ? .045 : .088)*snap
  const scale=Math.min(w/frame.width,h/frame.height)*zoom
  const dw=frame.width*scale,dh=frame.height*scale
  const x=(w-dw)*fx+w*.006*snap*Math.cos(dt*65),y=(h-dh)*fy+h*.007*snap*Math.sin(dt*72)
  ctx.fillStyle='black';ctx.fillRect(0,0,w,h);ctx.drawImage(frame,x,y,dw,dh)
- if(snap>.05){
+ if(fxMode==='prism'&&snap>.05){
+  // Opposing displaced highlights, kept away from the crosshair.
+  ctx.save()
+  ctx.globalCompositeOperation='screen'
+  for(const side of [-1,1]){
+   ctx.globalAlpha=.16*snap
+   ctx.drawImage(frame,x+side*w*.016*snap,y,dw,dh)
+   const tint=ctx.createLinearGradient(side<0?0:w,0,w*fx,0)
+   tint.addColorStop(0,side<0?'#06cbff':'#ff3366');tint.addColorStop(1,'transparent')
+   ctx.fillStyle=tint;ctx.fillRect(0,0,w,h)
+  }
+  ctx.restore()
+ }else if(fxMode==='flare'&&push>.01){
+  ctx.save();ctx.globalCompositeOperation='screen'
+  ctx.translate(w*fx,h*fy);ctx.rotate(-.13)
+  const glow=ctx.createRadialGradient(0,0,0,0,0,w*.56)
+  glow.addColorStop(0,'#fff4cd');glow.addColorStop(.27,'#ff9841');glow.addColorStop(1,'transparent')
+  ctx.fillStyle=glow
+  ctx.scale(1,.28);ctx.globalAlpha=.12*push;ctx.fillRect(-w,-w,2*w,2*w)
+  ctx.scale(1,.1);ctx.globalAlpha=.55*snap;ctx.fillRect(-w,-w,2*w,2*w)
+  ctx.restore()
+ }else if(fxMode==='tunnel'&&push>.01){
+  ctx.save()
+  ctx.translate(w*fx,h*fy)
+  ctx.strokeStyle='#daf4ff';ctx.globalAlpha=.16*snap+.07*push
+  for(let i=0;i<46;i++){
+   ctx.rotate(2*Math.PI/46)
+   const r=h*(.35+.25*((i*17)%23)/23+.12*dt)
+   ctx.lineWidth=h*(.001+i%3*.001)
+   ctx.beginPath();ctx.moveTo(r,0);ctx.lineTo(r+h*(.12+.35*snap),0);ctx.stroke()
+  }
+  ctx.restore()
+ }else if(fxMode==='echo'&&snap>.05){
   ctx.save();ctx.globalCompositeOperation='screen'
   for(const k of [.012,.032,.061]){
    ctx.globalAlpha=.082*snap
@@ -68,6 +130,8 @@ async function renderMovie({forceWebM=false}={}){
  const M=globalThis.MovieCodecs
  if(!M)throw Error('편집 모듈 로드 실패. 새로고침하거나 로컬 설치 시 npm install 후 다시 실행하세요.')
  const plan=Timeline.plan(cuts,true),fps=Timeline.fps
+ assignEffects(plan)
+ const ending=$('#outro').value.trim()
  const owner=user?.id
  for(const edit of plan)edit.start+=fps
  const last=plan.at(-1).start+plan.at(-1).frames,tail=45,total=last+tail,seconds=total/fps
@@ -79,8 +143,8 @@ async function renderMovie({forceWebM=false}={}){
  if(style==='file'&&!bgm)throw Error('음악 파일을 선택해 주세요.')
  const max=height===1080?10000000:6000000
  const bitrate=cloud&&$('#bitrate').value==='cloud'?Math.min(max,Math.floor(42000000*8/seconds-128000)):max
- $('#source').pause();$('#result video')?.pause();$('#result').hidden=true
- job('영상과 소리의 시간축을 맞추고 있어요');$('#job').scrollIntoView({block:'center'})
+ $('#listen audio')?.pause();$('#source').pause();$('#result video')?.pause();$('#result').hidden=true
+ job('매드무비 제작 중 · 0%');$('#job').scrollIntoView({block:'center'})
  let input,out,finished=false
  try{
   const jpg=await jpeg(),skin=Artwork.caption(),champ=$("#champ").value.trim(),title=$("#title").value.trim()||"Mad Movie"
@@ -92,6 +156,7 @@ async function renderMovie({forceWebM=false}={}){
   const sink=new M.CanvasSink(video,{poolSize:3})
   const audioSink=audio&&volume?new M.AudioBufferSink(audio):null
   const music=bgm?await new OfflineAudioContext(2,1,48000).decodeAudioData(await bgm.arrayBuffer()):style==='off'||!musicVol?null:
+   commonsTracks[style]?await publicTrack(commonsTracks[style]):
    Timeline.score(style==='auto'?(plan.some(x=>x.scene?.score>=200)||plan.length>=5?'pulse':'drift'):style)
   const withAudio=!!(audioSink||music)
   const mp4=!forceWebM&&await M.canEncodeVideo('avc',{width,height,bitrate})&&(!withAudio||await M.canEncodeAudio('aac',{numberOfChannels:2,sampleRate:48000,bitrate:128000}))
@@ -122,7 +187,7 @@ async function renderMovie({forceWebM=false}={}){
     if(!sample)throw Error('선택 구간에 영상 프레임이 없어요. 시작 지점을 조정해 주세요.')
     paint(ctx,sample.canvas,edit,times[i])
     const frame=edit.start+i,pct=Math.floor(100*frame/total)
-    if(i%10===0)job('매드무비 제작 중 · '+pct+'%',pct,'게임 소리와 영상을 같은 시간에 맞춰 저장하고 있어요.')
+    if(i%10===0)job('매드무비 제작 중 · '+pct+'%',pct)
     await vs.add(frame/fps,1/fps,{keyFrame:i===0})
     i++
    }
@@ -139,8 +204,10 @@ async function renderMovie({forceWebM=false}={}){
     ctx.fillStyle='#020409';ctx.fillRect(0,0,width,height*.105*a);ctx.fillRect(0,height*(1-.105*a),width,height*.105*a)
     ctx.save();ctx.globalAlpha=a;ctx.textAlign='center'
     ctx.translate(width/2,height*(.53+.06*(1-a)))
-    ctx.font='italic 900 '+height*.109+'px Arial';ctx.fillStyle='white'
-    ctx.fillText('ONE MORE ROUND',0,0,width*.85)
+    ctx.font='italic 900 '+height*.109+'px Arial, "Malgun Gothic", sans-serif';ctx.fillStyle='white'
+    const full=ctx.measureText(ending).width
+    if(full>width*.85)ctx.font='italic 900 '+Math.max(height*.047,height*.109*width*.85/full)+'px Arial, "Malgun Gothic", sans-serif'
+    ctx.fillText(ending,0,0,width*.85)
     ctx.fillStyle='#c8ff68';ctx.fillRect(-width*.17*a,height*.04,width*.34*a,height*.005)
     ctx.font='bold '+height*.036+'px Arial'
     ctx.fillText($('#nick').value.trim()||champ||title,0,height*.13,width*.74)

@@ -1,6 +1,26 @@
 // Only static studio interface copy is eligible for translation.
 const studioLabels={
 
+ "시작 (분:초)": "Start (mm:ss)",
+ "종료 (분:초)": "End (mm:ss)",
+ "시작": "Start",
+ "종료": "End",
+ "엔딩 문구": "Ending text",
+ "자동 선택 장면 수": "Auto-selected clips",
+ "CC0 · 출처": "CC0 · Source",
+ "음악을 불러오지 못했어요. 다른 곡을 선택하거나 다시 시도해 주세요.": "Could not load music. Try again or select another track.",
+ "갱플랭크가 빌지워터를 지배하던 시절이 있었어요. 왕좌를 잃고 오히려 더 위험해졌다는 소문도 돌죠.": "Gangplank once ruled Bilgewater. Some say losing the throne made him even more dangerous.",
+ "브라움의 방패는 원래 마법이 걸린 금고 문이에요. 저걸 들고 다니면 금고는 누가 지킬까요?": "Braum carries an enchanted vault door as a shield. So who’s watching the vault?",
+ "누누는 괴물을 잡아 영웅이 되려고 떠났어요. 돌아올 때 생긴 건 전리품 대신 단짝 윌럼프였죠.": "Nunu set out to slay a monster and become a hero. He found his best friend Willump instead.",
+ "유미가 타고 다니는 책에는 자기 생각이 있어요. 책은 실종된 주인을 찾고 싶고, 유미는 일단 낮잠부터 자고 싶죠.": "Yuumi’s book has a mind of its own. Book wants to find their missing owner. Yuumi wants a nap first.",
+ "진의 네 번째 탄환은 무조건 치명타예요. 진이 셋까지 쐈다면, 다음 숫자는 굳이 가까이서 확인하지 마세요.": "Jhin’s fourth shot always crits. If you counted three, you can probably guess what comes next from a safe distance.",
+ "그라가스가 프렐요드의 얼어붙은 황무지를 뒤지는 이유는 뭘까요? 더 맛있는 술을 빚을 재료를 찾고 있어요.": "Why does Gragas roam the frozen wastes of the Freljord? He’s looking for ingredients for his next brew.",
+ "트위스티드 페이트는 미니언을 잡을 때마다 주사위를 굴려요. 카드 실력으로 막타를 치고 주사위로 보너스를 챙기죠.": "Twisted Fate rolls dice for bonus gold on each last hit. Cards do the work, dice decide the tip.",
+ "갱플랭크와 그라가스가 술통을 바꿔 들면 큰일 나요. 갱플랭크가 넣어 둔 건 화약이거든요.": "Gragas and Gangplank should never swap barrels. Gangplank fills his with gunpowder.",
+ "프렐요드에는 브라움이 하룻밤 만에 참나무 숲을 통째로 쓰러뜨렸다는 전설이 있어요.": "A Freljord legend says Braum brought down a whole oak forest in a single night.",
+ "유미의 여행 가방에는 지도가 필요 없어요. 책장을 넘기면 다른 곳으로 통하는 차원문이 나오거든요.": "Yuumi can skip packing a map. She travels through portals right in the pages of her book."
+,
+
  "시작 (초)": "Start (seconds)",
  "종료 (초)": "End (seconds)",
  "현재 위치로 시작": "Set start here",
@@ -166,7 +186,6 @@ const studioLabels={
  "상위 12개": "Top 12",
  "최대 30개": "Up to 30",
  "현재 장면 추가": "Add current moment",
- "자동으로 최대 10개를 고르고 짧은 영상은 최대 5개를 골라요. 직접 지정한 구간은 우선 포함해요.": "Up to 10 automatic highlights, or 5 for short clips. Your ranges take priority.",
  "분석 기준과 경기 기록 추가": "Analysis and match data",
  "연속 처치, 레벨과 주변 적 체력 변화, 저체력 생존, 수적 열세 승리, 백도어 후보를 평가해요. 아군 3명 이하가 적 4명 이상을 상대한 교전을 우선하고 1대2·1대3 승리도 찾아요. 저체력에서 추격이 보이면 이탈 후 8초간 생존을 확인하되 대기 시간은 잘라내요.": "We score kill streaks, level, enemy HP changes, clutch survival, outnumbered fights and backdoors. On escapes we check eight seconds of survival without including the wait.",
  "표준 16:9 화면 기준으로 가려진 체력바, 화면 밖 인원, 색약 모드나 배율에 따라 오차가 있어요. 영상만으로는 개인 피해량이나 승리 원인을 확정할 수 없어요.": "Estimates assume 16:9. Hidden players, custom HUD scales or color settings can affect accuracy. Footage alone cannot confirm personal damage.",

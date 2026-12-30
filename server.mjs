@@ -81,7 +81,7 @@ async function route(req,res){
  const url=new URL(req.url,'http://'+host),p=url.pathname
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Referrer-Policy','no-referrer')
- res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://ddragon.leagueoflegends.com; connect-src 'self' blob: https://ddragon.leagueoflegends.com; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
+ res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://ddragon.leagueoflegends.com; connect-src 'self' https://upload.wikimedia.org blob: https://ddragon.leagueoflegends.com; media-src 'self' https://upload.wikimedia.org blob:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
  const send=(obj,status=200)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(obj))}
  if(!p.startsWith('/api/')){
   if(p==='/codecs.js'){

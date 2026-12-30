@@ -59,6 +59,7 @@ if(destination){
   if(!pendingView||event.origin!==location.origin||event.source!==parentWindow||!event.data?.state)return
   pendingView=event.data.state==='working'
   showResult(destination,event.data)
+  if(event.data.state==='ready')parentWindow.postMessage('studio-received',location.origin)
  })
  if(!parentWindow)expired()
  else{
@@ -72,6 +73,12 @@ if(destination){
 }else{
  addEventListener('message',event=>{
   if(event.origin!==location.origin||event.source!==deliveryWindow||!deliveryWindow)return
+  if(event.data==='studio-received'&&latestResult?.state==='ready'&&page==='make'&&!busy&&!deliveryWindow.closed){
+   resetMedia()
+   history.replaceState(null,'','#home')
+   route()
+   return
+  }
   if(event.data==='studio-ready'&&latestResult)updateResult(latestResult)
   if(event.data==='studio-cancel'&&latestResult?.state==='working')stopped=true
  })
@@ -95,12 +102,16 @@ function showResult(root,msg){
   if(!q('.sponsor')){
    root.innerHTML=`<section class="export-view"><div class="eyebrow"><i></i> STUDIO / EXPORT</div>
    <h1>매드무비 제작 중</h1><progress max="100"></progress>
-   <p role="status"></p><p>제작이 끝날 때까지 편집기와 이 창을 열어 두세요.</p>
+   <b class="pct"></b><div class="rift"><small>RIFT TMI</small><p role="status"></p></div><p>제작이 끝날 때까지 편집기와 이 창을 열어 두세요.</p>
    <aside class="sponsor"><small>AD SPACE / DEMO</small><h2>광고 문의를 받습니다</h2><p>제휴 배너 예시</p></aside>
    <button class="outline">취소</button></section>`
    q('button').onclick=()=>{if(destination)window.opener?.postMessage('studio-cancel',location.origin);else stopped=true}
   }
-  q('progress').value=msg.n||0;q('[role=status]').textContent=msg.label||''
+  q('progress').value=msg.n||0;q('.pct').textContent=(msg.n||0)+'%'
+  if(msg.label&&q('[role=status]').dataset.story!==msg.label){
+   q('[role=status]').dataset.story=msg.label
+   q('[role=status]').textContent=msg.label
+  }
   return
  }
  if(msg.state==='failed'){
