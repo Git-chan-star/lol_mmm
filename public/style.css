@@ -222,3 +222,30 @@ input:focus,select:focus{box-shadow:0 0 0 3px #ffffff10}
 @media(max-width:1190px){.hero champion-gallery{object-position:44% center}}
 @media(max-width:980px){.hero champion-gallery{object-position:50% center}}
 @media(max-width:640px){.hero champion-gallery{object-position:53% center}.hero:before{background:linear-gradient(90deg,#060b12e0,#060b1266 65%,transparent)}}
+
+/* Liquid type: every layer is clipped to the existing glyphs. */
+@supports (background-clip:text){
+ @media (prefers-reduced-motion:no-preference) and (forced-colors:none){
+  :is(.splash h1,.splash h1 em,.page h1,.how h2,.steps h3,.guide h2,nav a,.logo span,.logo b){
+   --letter-base:linear-gradient(currentColor,currentColor);
+   --ink-trail:none;
+   background-image:var(--ink-trail),var(--letter-base);
+   background-clip:text;
+   -webkit-text-fill-color:transparent;
+  }
+  .splash h1,.splash h1 em{
+   --sheen:linear-gradient(110deg,transparent 39%,#3872c94d 45%,#8eefffab 48%,white 50%,#ffd2afba 53%,#ff774433 56%,transparent 61%);
+   --letter-base:linear-gradient(170deg,#fff 25%,#c5d4ea 55%,#fff 84%);
+   background-image:var(--sheen),var(--ink-trail),var(--letter-base);
+   background-size:205% 100%,100% 100%,100% 100%;
+   background-repeat:no-repeat;
+   animation:letter-sweep 6s linear infinite;
+   -webkit-text-stroke:.012em #ffffff52;
+  }
+  .splash h1 em{--letter-base:linear-gradient(105deg,#fff,var(--brand) 83%)}
+  @keyframes letter-sweep{
+   0%,10%{background-position:0% 0,0 0,0 0}
+   90%,100%{background-position:100% 0,0 0,0 0}
+  }
+ }
+}
