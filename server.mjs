@@ -17,6 +17,7 @@ db.exec('CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQ
 'CREATE TABLE IF NOT EXISTS videos(id TEXT PRIMARY KEY,uid INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,title TEXT NOT NULL,champ TEXT,style TEXT,kind TEXT,seconds REAL,size INTEGER,format TEXT,created INTEGER,poster BLOB);'+
 'CREATE INDEX IF NOT EXISTS library_idx ON videos(uid,created DESC)')
 const run=(sql,...args)=>db.prepare(sql).run(...args),get=(sql,...args)=>db.prepare(sql).get(...args)
+let codecs
 const port=Number(process.env.PORT||4273),srv=createServer((req,res)=>route(req,res).catch(e=>{
  if(!e.status)console.error(e.message)
  if(!res.headersSent){res.writeHead(e.status||500,{'Content-Type':'application/json;charset=utf-8'});res.end(JSON.stringify({error:e.status?e.message:'처리 중 오류가 발생했어요. 저장 공간을 확인해 주세요.'}))}else res.destroy()
@@ -75,9 +76,18 @@ async function route(req,res){
  const url=new URL(req.url,'http://'+host),p=url.pathname
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Referrer-Policy','no-referrer')
- res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
+ res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://ddragon.leagueoflegends.com; connect-src 'self' blob: https://ddragon.leagueoflegends.com; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'")
  const send=(obj,status=200)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(obj))}
  if(!p.startsWith('/api/')){
+  if(p==='/codecs.js'){
+   try{
+    if(!codecs){
+     const {build}=await import('esbuild')
+     codecs=(await build({entryPoints:['mediabunny'],absWorkingDir:root,write:false,bundle:true,platform:'browser',format:'iife',globalName:'MovieCodecs',target:'es2022',minify:true})).outputFiles[0].contents
+    }
+    res.writeHead(200,{'Content-Type':types['.js']});return res.end(codecs)
+   }catch{bad('npm install 필요',503)}
+  }
   const name=p==='/'?'/index.html':p
   if(!/^\/(?:art\/)?[a-z0-9_-]+\.[a-z]+$/i.test(name)||!types[extname(name)]||!statSync(join(root,'public',name),{throwIfNoEntry:false}))bad('페이지를 찾을 수 없습니다.',404)
   return file(req,res,join(root,'public',name),types[extname(name)])

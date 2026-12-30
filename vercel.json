@@ -16,7 +16,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://fctmimpvutcvzlnwzqtc.supabase.co; media-src 'self' blob: https://fctmimpvutcvzlnwzqtc.supabase.co; connect-src 'self' https://fctmimpvutcvzlnwzqtc.supabase.co; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://ddragon.leagueoflegends.com data: blob: https://fctmimpvutcvzlnwzqtc.supabase.co; media-src 'self' blob: https://fctmimpvutcvzlnwzqtc.supabase.co; connect-src 'self' blob: https://ddragon.leagueoflegends.com https://fctmimpvutcvzlnwzqtc.supabase.co; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
         }
       ]
     }

@@ -1,6 +1,6 @@
 {
   "name":"lol-mad-movie-maker",
   "private":true,
-  "scripts":{"build":"node build.mjs","test":"node test-highlights.mjs && node test-ui.mjs && node test-outplayed.mjs && node test.mjs","start":"node server.mjs"},
-  "dependencies":{"@supabase/supabase-js":"^2.95.0","@vercel/analytics":"^2.0.0","esbuild":"0.25.12"}
+  "scripts":{"build":"node build.mjs","test":"node test-highlights.mjs && node test-edit.mjs && node test-ui.mjs && node test-outplayed.mjs && node test.mjs","start":"node server.mjs"},
+  "dependencies":{"@supabase/supabase-js":"^2.95.0","@vercel/analytics":"^2.0.0","esbuild":"0.25.12","mediabunny":"1.66.8"}
 }

@@ -14,3 +14,6 @@ const page=await readFile('public/index.html','utf8')
 const inject='<script src="./icons.js">'
 if(!page.includes(inject))throw Error('Missing client entry')
 await writeFile('dist/index.html',page.replace(inject,'<script src="./cloud.js"></script>'+inject))
+
+await build({entryPoints:['mediabunny'],outfile:'dist/codecs.js',bundle:true,
+ platform:'browser',format:'iife',globalName:'MovieCodecs',target:'es2022',minify:true})

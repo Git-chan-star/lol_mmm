@@ -21,7 +21,7 @@ function folder(name){
 const root=folder('Outplayed'),lol=folder('League of Legends'),other=folder('Fortnite')
 root.map.set(lol.name,lol);root.map.set(other.name,other)
 const first=lol.add('existing.mp4')
-let rendered=false, resumed=false, sent=''
+let rendered=false, sent=''
 const ctx=vm.createContext({
  Date:class extends Date{static now(){return time}},crypto,File,Blob,console,Error,
  window:{isSecureContext:true,showDirectoryPicker:async opts=>{assert.equal(opts.mode,'read');return root}},
@@ -30,8 +30,8 @@ const ctx=vm.createContext({
  cuts:[[0,10]],page:'home',busy:false,file:null,modal,selected:0,presets:[['IMPACT']],route:()=>ctx.page='make',
  icon:()=>'',esc:String,clock:String,btn:(id,name)=>id+name, $:s=>s==='#out-error'?error:null,$$:()=>[],
  dialog:(html,cls)=>Object.assign(modal,{html,className:cls,open:true}),closeDialog:()=>Object.assign(modal,{open:false,className:''}),
- toast:s=>answered=s,AudioContext:class{async resume(){resumed=true}async close(){}},
- openMedia:async f=>{assert.ok(resumed);sent=f.name},renderMovie:async ac=>{assert.ok(ac);rendered=true;renders++},
+ toast:s=>answered=s,
+ openMedia:async (f,record,mode)=>{assert.equal(mode,"rank");sent=f.name},renderMovie:async ()=>{rendered=true;renders++},
  storage:async (action,data)=>{if(action==='write')saved={...data,seen:[...data.seen]};if(action==='clear')saved=null;return saved}
 })
 vm.runInContext(readFileSync('public/outplayed.js','utf8')+`
