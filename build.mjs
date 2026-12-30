@@ -1,6 +1,14 @@
-import {cp,readFile,writeFile} from 'node:fs/promises'
+import {fonts} from './fonts.mjs'
+import {cp,readFile,writeFile,readdir} from 'node:fs/promises'
 import {build} from 'esbuild'
 await cp('public','dist',{recursive:true})
+for(const [name,source] of fonts){
+ const pkg='node_modules/'+source.split('/').slice(0,source.startsWith('@')?2:1).join('/')
+ await cp('node_modules/'+source,'dist/'+name)
+ const license=(await readdir(pkg)).find(path=>/^(license|ofl)(\..*)?$/i.test(path))
+ if(!license)throw Error('Missing font license for '+name)
+ await cp(pkg+'/'+license,'dist/'+name.replace('.woff2','-license.txt'))
+}
 // Pass only the public Web Analytics endpoints through this custom esbuild build.
 const analytics=JSON.parse(process.env.VERCEL_OBSERVABILITY_CLIENT_CONFIG || '{}').analytics || {}
 const {scriptSrc,viewEndpoint,eventEndpoint}=analytics
