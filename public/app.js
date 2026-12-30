@@ -61,8 +61,46 @@ function recorderInfo(){
  <p class="release-note">코드 서명 전인 테스트 버전이라 Windows에서 게시자 확인 경고가 뜰 수 있어요. 실제 게임 녹화는 검증 중이에요. 먼저 연습 모드에서 화면과 소리를 확인하세요.</p>
  <a class="subtle" href="https://github.com/Git-chan-star/lol_mmm/tree/main/recorder" rel="noopener noreferrer" target="_blank">소스 코드와 사용 안내 ${icon('ChevronRight',16)}</a></div>`,'recorder')
 }
+// Keep the local Akali background visible until the next still is ready.
+if(globalThis.customElements)customElements.define('champion-gallery',class extends HTMLElement{
+ connectedCallback(){
+  this.motion=matchMedia('(prefers-reduced-motion: reduce)')
+  this.motion.addEventListener('change',this.restart)
+  document.addEventListener('visibilitychange',this.restart)
+  this.restart()
+ }
+ disconnectedCallback(){
+  clearInterval(this.timer)
+  this.motion.removeEventListener('change',this.restart)
+  document.removeEventListener('visibilitychange',this.restart)
+ }
+ restart=()=>{
+  clearInterval(this.timer)
+  if(document.hidden||this.motion.matches)return
+  const order=['Zed','Irelia','Yone','Kayn',null]
+  let index=(order.indexOf(this.firstElementChild?.dataset.champion)+1)%order.length
+  const prepare=()=>{
+   const id=order[index]
+   if(!id)return null
+   const img=new Image()
+   img.alt=''
+   img.dataset.champion=id
+   img.fetchPriority='low'
+   img.src='https://ddragon.leagueoflegends.com/cdn/img/champion/splash/'+id+'_0.jpg'
+   return img
+  }
+  let next=prepare()
+  this.timer=setInterval(()=>{
+   if(!next)this.replaceChildren()
+   else if(next.complete&&next.naturalWidth)this.replaceChildren(next)
+   index=(index+1)%order.length
+   next=prepare()
+  },8000)
+ }
+})
+
 function home(){
- main.innerHTML=`<section class="hero"><div class="wrap splash">
+ main.innerHTML=`<section class="hero"><champion-gallery aria-hidden="true"></champion-gallery><div class="wrap splash">
  <div class="eyebrow"><i></i> LEAGUE OF LEGENDS</div>
  <h1>나의 플레이,<br><em>한 편의 매드무비.</em></h1>
  <p>플레이 영상 하나로 명장면 선택부터 편집, 썸네일까지.</p>
