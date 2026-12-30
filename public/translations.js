@@ -1,5 +1,6 @@
 // Only static studio interface copy is eligible for translation.
 const studioLabels={
+ "편집기에서 먼저 확인": "Review in editor",
  "홈": "Home",
  "매드무비 만들기": "Create",
  "내 보관함": "My library",
@@ -316,7 +317,7 @@ const studioLabels={
  "이미 처리한 녹화본이에요.": "Already processed.",
  "매드무비를 만들까요?": "Create a montage?",
  "이 파일은 8GB를 초과해 자동 제작할 수 없어요. Outplayed에서 짧게 잘라서 불러오세요.": "Over 8 GB. Trim it in Outplayed first.",
- "교전을 최대 8개 골라 편집해요. 스킨을 바꾸려면 자동 제작 후 편집기에서 선택하고 다시 제작하세요.": "We select up to eight fights. To change skins, choose one in the editor and export again.",
+ "교전을 최대 8개 골라 편집해요. 스킨을 지정하려면 편집기에서 먼저 확인하세요.": "We select up to eight fights. Review in the editor to select your skin.",
  "연속 2킬 또는 저체력 생존으로 한정": "Double kill or clutch survival only",
  "예, 자동 제작": "Yes, create",
  "원본 보관": "Keep original",

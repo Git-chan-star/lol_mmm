@@ -1,4 +1,4 @@
-let duration=0,cuts=[],sourceId='',stopped=false,posterArt=null,framesRead=[],exportUrl='',analysis=[],activeUpload=null,readCount=0,sampleCount=0
+let duration=0,cuts=[],sourceId='',stopped=false,posterArt=null,framesRead=[],analysis=[],activeUpload=null,readCount=0,sampleCount=0
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 function maker(){
  main.innerHTML=`<section class="wrap page"><div class="eyebrow"><i></i> STUDIO</div><div class="sectionHead"><h1>매드무비 만들기</h1><button class="subtle" data-op="replace" hidden>다른 영상 선택</button></div>
@@ -31,8 +31,7 @@ function resetMedia(){
  if(typeof latestResult!=='undefined'&&latestResult?.state!=='working'){latestResult=null;deliveryWindow=null}
  for(const v of $$('#source,#result video')){v.pause();v.removeAttribute('src');v.load()}
  if(objectURL.startsWith('blob:'))URL.revokeObjectURL(objectURL)
- if(exportUrl)URL.revokeObjectURL(exportUrl)
- objectURL=exportUrl=sourceId='';Artwork.reset();file=rendered=null;cuts=[];analysis=[];framesRead=[]
+ objectURL=sourceId='';Artwork.reset();file=rendered=null;cuts=[];analysis=[];framesRead=[]
 }
 function job(s,n=0,d=''){
  globalThis.progressResult?.(s,n);busy=true;$('#job').hidden=false;$('#status').textContent=s;$('#detail').textContent=d;$('progress').value=n
@@ -62,6 +61,7 @@ function draw(ctx,image,z=1){
 function mark(){
  const c=$('#thumb'),g=c.getContext('2d')
  const best=cuts.map(c=>c.scene).filter(Boolean).sort((a,b)=>b.score-a.score)[0]
+ g.shadowColor="#040509";g.shadowBlur=0
  if(!posterArt){
   const bg=g.createRadialGradient(1430,240,12,1270,400,1470)
   bg.addColorStop(0,'#99d93b');bg.addColorStop(.24,'#315758');bg.addColorStop(1,'#060812')
@@ -72,9 +72,9 @@ function mark(){
  }else draw(g,posterArt)
  const grad=g.createLinearGradient(220,1000,960,130);grad.addColorStop(0,'#04060aea');grad.addColorStop(.56,'#05060b66');grad.addColorStop(1,'#05060b08')
  g.fillStyle=grad;g.fillRect(0,0,1920,1080)
- g.fillStyle='#c0ff39';g.fillRect(96,632,96,12);g.font='italic 900 49px Arial';g.fillText('CLUTCH'+'  /  MAD MOVIE',96,724)
- g.fillStyle='white';g.font='900 124px "Malgun Gothic", sans-serif';g.fillText($('#headline').value.trim()||(globalThis.studioText||String)(best?.title||'나의 하이라이트'),89,890,1710)
- g.font='bold 49px "Malgun Gothic", sans-serif';g.fillStyle='#e7e8ef';g.fillText([Artwork.caption()||$('#champ').value.trim(),$('#nick').value.trim()].filter(Boolean).join('  /  '),96,990,1720)
+ g.shadowBlur=16;g.fillStyle='#c0ff39';g.fillRect(96,478,96,12);g.font='italic 900 49px Arial';g.fillText('CLUTCH'+'  /  MAD MOVIE',96,566)
+ g.fillStyle='white';g.font='900 124px "Malgun Gothic", sans-serif';g.fillText($('#headline').value.trim()||(globalThis.studioText||String)(best?.title||'나의 하이라이트'),89,722,1710)
+ g.font='bold 49px "Malgun Gothic", sans-serif';g.fillStyle='#e7e8ef';g.fillText([Artwork.caption()||$('#champ').value.trim(),$('#nick').value.trim()].filter(Boolean).join('  /  '),96,818,1720)
 }
 async function jpeg(){
  await Artwork.ready()
@@ -246,7 +246,6 @@ async function editOp(a,b){
  case 'add':cuts.push(Object.assign([Math.max(0,v.currentTime-6),Math.min(duration,v.currentTime+5)],{hit:v.currentTime}));cuts.sort((a,b)=>a[0]-b[0]);drawCuts();break
  case 'remove':cuts.splice(i,1);drawCuts();break
  case 'saveOriginal':await saveVideo('original',b);break
- case 'saveResult':await saveVideo('edit',b);break
  case 'stop':stopped=true;activeUpload?.abort();break
  case 'export':await exportMovie();break
  }

@@ -61,13 +61,14 @@ function paint(ctx,frame,c,t){
   ctx.drawImage(frame,a*.337,b*.897,a*.326,b*.103,w*.337,h*.897,w*.326,h*.103)
  }
 }
-async function renderMovie(){
+async function renderMovie({forceWebM=false}={}){
  if(!cuts.length)throw Error('장면을 한 개 이상 선택해 주세요.')
  if(cuts.reduce((n,[a,b])=>n+b-a,0)>180.1)throw Error('구간의 합계를 3분 이내로 줄여 주세요.')
  if(!window.VideoEncoder||!window.AudioEncoder)throw Error('영상 인코딩을 지원하는 PC용 Chrome 또는 Edge에서 열어 주세요.')
  const M=globalThis.MovieCodecs
  if(!M)throw Error('편집 모듈 로드 실패. 새로고침하거나 로컬 설치 시 npm install 후 다시 실행하세요.')
  const plan=Timeline.plan(cuts,true),fps=Timeline.fps
+ const owner=user?.id
  for(const edit of plan)edit.start+=fps
  const total=plan.at(-1).start+plan.at(-1).frames,seconds=total/fps
  const height=+$('#quality').value,width=height/9*16
@@ -90,7 +91,7 @@ async function renderMovie(){
   const audioSink=audio&&volume?new M.AudioBufferSink(audio):null
   const music=bgm?await new OfflineAudioContext(2,1,48000).decodeAudioData(await bgm.arrayBuffer()):null
   const withAudio=!!(audioSink||music)
-  const mp4=await M.canEncodeVideo('avc',{width,height,bitrate})&&(!withAudio||await M.canEncodeAudio('aac',{numberOfChannels:2,sampleRate:48000,bitrate:128000}))
+  const mp4=!forceWebM&&await M.canEncodeVideo('avc',{width,height,bitrate})&&(!withAudio||await M.canEncodeAudio('aac',{numberOfChannels:2,sampleRate:48000,bitrate:128000}))
   const ext=mp4?'mp4':'webm'
   out=new M.Output({format:mp4?new M.Mp4OutputFormat():new M.WebMOutputFormat(),target:new M.BufferTarget()})
   const vs=new M.CanvasSource(c,{codec:mp4?'avc':'vp9',bitrate,keyFrameInterval:2})
@@ -109,7 +110,8 @@ async function renderMovie(){
   if(sound)await sound.add(await Timeline.mix({start:0,frames:fps},null,music,0,musicVol,ensure))
   for(const edit of plan){
    ensure()
-   const times=Array.from({length:edit.frames},(_,i)=>edit.source(i/fps))
+   // Sample the frame center to avoid systematically presenting peaks a frame late.
+   const times=Array.from({length:edit.frames},(_,i)=>edit.source((i+.5)/fps))
    const pcm=sound?await Timeline.mix(edit,audioSink,music,volume,musicVol,ensure):null
    let i=0
    for await(const sample of sink.canvasesAtTimestamps(times)){
@@ -127,7 +129,7 @@ async function renderMovie(){
   ensure();vs.close();sound?.close();await out.finalize();finished=true;ensure()
   const blob=new Blob([out.target.buffer],{type:'video/'+ext})
   if(blob.size<300)throw Error('영상 출력에 실패했어요. 해상도를 낮춰 주세요.')
-  rendered={blob,jpg,style:'CLUTCH',title,champ,skin,seconds,ext,owner:user?.id}
+  rendered={blob,jpg,style:'CLUTCH',title,champ,skin,seconds,ext,owner}
   return rendered
  }finally{
   if(out&&!finished)await out.cancel().catch(()=>{})

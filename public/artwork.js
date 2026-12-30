@@ -2,7 +2,8 @@
 // Match videos, Riot IDs and user-entered names never leave this browser.
 const Artwork=(()=>{
  const host='https://ddragon.leagueoflegends.com'
- const language=()=>document.documentElement.lang==='ko'?'ko_KR':'en_US'
+ let locale
+ const language=()=>locale??=(document.documentElement.lang==='ko'?'ko_KR':'en_US')
  const clean=s=>s.toLowerCase().replace(/[\s.'’&/·-]/g,'')
  let catalog,version,counter=0,active,pending,caption=""
  async function json(url){

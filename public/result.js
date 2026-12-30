@@ -47,7 +47,7 @@ if(destination){
  let pendingView=true
  const expired=()=>showResult(destination,{state:'failed',reason:'편집기에서 다시 제작해 주세요.'})
  addEventListener('message',event=>{
-  if(event.origin!==location.origin||event.source!==parentWindow||!event.data?.state)return
+  if(!pendingView||event.origin!==location.origin||event.source!==parentWindow||!event.data?.state)return
   pendingView=event.data.state==='working'
   showResult(destination,event.data)
  })
@@ -143,13 +143,13 @@ function showResult(root,msg){
  let account=null,sending=false,done=false,challenge
  if(cloud&&m.blob.size<=cloud.limit){
   delivery.hidden=false
-  send.disabled=true
+  send.disabled=true;guest.hidden=!!m.owner;address.disabled=true;code.disabled=true
   mail.textContent='이메일 전송 설정 확인 중'
-  Promise.all([profile(),fetch('/api/delivery').then(r=>r.json())]).then(([u,config])=>{
+  Promise.all([profile(),fetch('/api/delivery',{signal:AbortSignal.timeout(6000)}).then(r=>r.json())]).then(([u,config])=>{
    if(!config.enabled)throw Error()
    if(u&&u.id===m.owner)account=u
    recipient.textContent=account?.email||''
-   send.disabled=false;send.checked=!!account;guest.hidden=!!account;mail.textContent=''
+   address.disabled=false;code.disabled=false;send.disabled=false;send.checked=!!account;guest.hidden=!!account;mail.textContent=''
   }).catch(()=>{mail.textContent='이메일 발송 서비스가 아직 연결되지 않았어요.'})
  }
  address.oninput=()=>{challenge=null;otp.value='';otp.hidden=true;send.checked=!!address.value}
@@ -164,7 +164,7 @@ function showResult(root,msg){
   }catch(e){mail.textContent=e.message}finally{code.disabled=false;address.disabled=false}
  }
  download.onclick=async()=>{
-  if(!send.checked||sending||done)return
+  if(!send.checked||send.disabled||sending||done)return
   if(!account&&(!challenge||!/^\d{6}$/.test(otp.value))){mail.textContent='이메일을 인증하고 다시 눌러 주세요. PC 다운로드는 계속돼요.';return}
   sending=true;mail.textContent='이메일 전송 중 · 창을 열어 두세요.'
   try{

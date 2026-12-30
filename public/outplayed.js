@@ -186,15 +186,16 @@ function createOutplayed(){
  function promptMovie(item){
   active=item
   const canDelete=item.auto&&item.signature
-  const bytes=(item.size/1e6).toLocaleString('ko-KR',{maximumFractionDigits:1})
+  const bytes=(item.size/1e6).toLocaleString(document.documentElement?.lang,{maximumFractionDigits:1})
   dialog(`<div class="pad rec-info out-decision">
    <div class="eyebrow"><i></i> OUTPLAYED</div>
    <h2>매드무비를 만들까요?</h2>
    <div class="out-file">${icon('FileVideo',26)}<div><b>${esc(item.path)}</b>
-   <small>${new Date(item.mtime).toLocaleString('ko-KR')} · ${bytes} MB${item.seconds?' · '+clock(item.seconds):''}</small></div></div>
-   <p>${item.size>maxMovieBytes?'이 파일은 8GB를 초과해 자동 제작할 수 없어요. Outplayed에서 짧게 잘라서 불러오세요.':'교전을 최대 8개 골라 편집해요. 스킨을 바꾸려면 자동 제작 후 편집기에서 선택하고 다시 제작하세요.'}</p>
+   <small>${new Date(item.mtime).toLocaleString(document.documentElement?.lang)} · ${bytes} MB${item.seconds?' · '+clock(item.seconds):''}</small></div></div>
+   <p>${item.size>maxMovieBytes?'이 파일은 8GB를 초과해 자동 제작할 수 없어요. Outplayed에서 짧게 잘라서 불러오세요.':'교전을 최대 8개 골라 편집해요. 스킨을 지정하려면 편집기에서 먼저 확인하세요.'}</p>
    ${item.size<=maxMovieBytes?'<label class="out-broaden"><input type="checkbox" id="include-pairs"> 연속 2킬 또는 저체력 생존으로 한정</label>':''}
    ${item.size<=maxMovieBytes?btn('out-make','예, 자동 제작','WandSparkles','primary wide'):''}
+   ${item.size<=maxMovieBytes?btn('out-review','편집기에서 먼저 확인','Scissors','outline wide'):''}
    <div class="row">${btn('out-keep','원본 보관','','outline')}${canDelete?btn('out-delete','아니요, 원본 삭제','Trash2','outline danger'):''}</div>
    ${canDelete?'<p class="release-note">삭제하면 표시된 PC 원본 한 개가 지워집니다. Outplayed에서도 재생할 수 없고 복구되지 않을 수 있어요. 닫으면 보관합니다.</p>':''}
    <div id="out-error" role="alert"></div></div>`,'recorder out-prompt')
@@ -205,7 +206,7 @@ function createOutplayed(){
   if(document.hidden){
    if('Notification' in window&&Notification.permission==='granted'&&notified!==queue[0].path){
     try{
-     notice=new Notification('새 롤 녹화가 도착했어요',{body:'매드무비를 만들지 선택해 주세요.',tag:'mad-outplayed'})
+     notice=new Notification(studioText('새 롤 녹화가 도착했어요'),{body:studioText('매드무비를 만들지 선택해 주세요.'),tag:'mad-outplayed'})
      notice.onclick=()=>{window.focus();notice.close()}
      notified=queue[0].path
     }catch{}
@@ -296,6 +297,8 @@ function createOutplayed(){
  }
  async function decide(action){
   if(!active||processing)return
+  const review=action==='out-review'
+  if(review)action='out-make'
   const item=active,includePairs=$('#include-pairs')?.checked
   processing=true
   const errorBox=$('#out-error')
@@ -305,7 +308,7 @@ function createOutplayed(){
    if(action==='out-make'){
     if(busy||file||item.size>maxMovieBytes)throw Error('현재 편집 작업을 마친 후 새 영상을 선택해 주세요.')
    }
-   if(action==='out-make')beginResult()
+   if(action==='out-make'&&!review)beginResult()
    const permission=action==='out-delete'&&item.auto?await item.dir.requestPermission({mode:'readwrite'}):null
    async function commit(){
     if(action==='out-delete'){
@@ -327,12 +330,13 @@ function createOutplayed(){
    active=null;success=true
    if(modal.className==='recorder out-prompt')closeDialog()
    if(action==='out-make'){
+    if(review)return
     if(cuts.length)await exportMovie(true)
     else throw Error('기준에 맞는 교전을 찾지 못해 자동 제작을 멈췄어요. 원본은 유지됩니다.')
    }
    else toast(action==='out-delete'?'이번 녹화 원본을 삭제했어요.':'PC에 원본을 보관했어요.')
   }catch(err){
-   if(action==='out-make')failResult(fail(err))
+   if(action==='out-make'&&!review)failResult(fail(err))
    if(errorBox?.isConnected)errorBox.textContent=fail(err)
    else toast(fail(err))
   }finally{
@@ -365,7 +369,7 @@ function createOutplayed(){
   }else if(action==='out-recent'){
    const item=files[Number(b.dataset.i)]
    if(item&&!active&&!processing)promptMovie(item)
-  }else if(['out-keep','out-make','out-delete'].includes(action))await decide(action)
+  }else if(['out-keep','out-make','out-review','out-delete'].includes(action))await decide(action)
  }
  let owner,attached=false
  async function init(){

@@ -40,6 +40,7 @@ function auth(create=false){
   e.preventDefault();let b=e.currentTarget.querySelector('.primary');b.disabled=true
   try{const signed=await api(create?'signup':'login','POST',Object.fromEntries(new FormData(e.target)))
    if(signed.verify){
+    pending=null
     dialog('<div class="pad"><h2>이메일을 확인해 주세요</h2><p>받은 메일에서 가입을 확인한 뒤 로그인하세요. 이미 가입한 경우 바로 로그인할 수 있어요.</p>'+btn('login','로그인','','primary wide')+'</div>')
     return
    }
@@ -130,7 +131,7 @@ async function op(a,b){
   }finally{b.disabled=false}
   break
  }
- case 'logout':if(sourceId&&page==='make'){if(busy){toast('작업이 끝난 뒤 로그아웃하세요.');return}resetMedia();maker()} await api('logout','POST',{});closeDialog();user=null;videos=[];account();if(page==='library')library();toast('로그아웃했어요.');break
+ case 'logout':if(busy){toast('작업이 끝난 뒤 로그아웃하세요.');return}if(sourceId&&page==='make'){resetMedia();maker()} await api('logout','POST',{});closeDialog();user=null;videos=[];account();if(page==='library')library();toast('로그아웃했어요.');break
  case 'make':location.hash='make';break
  case 'recorder':recorderInfo();break
  case 'privacy':if(cloud){dialog('<div class="pad"><h2>개인정보 안내</h2><p>Outplayed 폴더를 연결하면 이 브라우저에 폴더 접근 정보와 처리한 파일 경로를 기억합니다. 폴더 연결 화면에서 해제할 수 있어요. 원본 삭제를 명시적으로 선택할 때만 PC 파일을 지웁니다.</p><p>회원 인증과 닉네임 관리는 Supabase Auth를 사용합니다. 공용 PC에서는 사용 후 로그아웃해 주세요.</p><p>보관함에 저장하면 영상과 썸네일을 Supabase에 업로드해요. 이메일 전송을 선택하면 완성본을 임시로 업로드하고 Resend로 24시간 링크를 보내요. 보관함에서 삭제하면 클라우드 파일과 목록이 삭제됩니다. 다운로드한 파일은 유지됩니다.</p><p>챔피언 목록과 일러스트는 Riot Data Dragon에서 받습니다. 영상이나 닉네임은 Riot에 전송하지 않습니다.</p><p>Vercel Web Analytics로 방문자 수와 페이지 조회수를 집계합니다. 이메일, 닉네임, 영상 파일은 방문 통계에 포함하지 않습니다.</p></div>');break}dialog('<div class="pad"><h2>개인정보 안내</h2><p>이 PC의 서버에 이메일, 닉네임, 해시 처리한 비밀번호를 저장합니다. 로그인 쿠키의 유효기간은 7일입니다.</p><p>보관함에 저장한 영상은 로그인한 계정에서만 열 수 있습니다. 보관함에서 삭제하면 이 서버의 영상과 썸네일도 삭제됩니다. 별도로 다운로드한 파일은 유지됩니다.</p></div>');break
@@ -162,5 +163,5 @@ function route(){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-op]');if(b&&!b.disabled)op(b.dataset.op,b).catch(err=>toast(err.message))})
 window.onhashchange=route
 window.onbeforeunload=e=>{if(busy){e.preventDefault();e.returnValue=''}}
-if(cloud)window.addEventListener('storage',e=>{if(e.key?.startsWith('sb-')&&e.key.endsWith('-auth-token')&&!busy){api('me').then(u=>{if(u?.id!==user?.id){user=u;videos=[];closeDialog();account();if(page==='library')library();if(sourceId){resetMedia();maker()}}}).catch(()=>{})}})
+if(cloud)window.addEventListener('storage',e=>{if(e.key?.startsWith('sb-')&&e.key.endsWith('-auth-token')&&!busy){api('me').then(u=>{if(u?.id===user?.id&&u?.plan!==user?.plan){user=u;account();if(page==='library')library()}else if(u?.id!==user?.id){user=u;videos=[];closeDialog();account();if(page==='library')library();if(sourceId){resetMedia();maker()}}}).catch(()=>{})}})
 if(location.protocol==='file:'){account();route();toast('계정과 보관함은 Start.cmd로 실행해 주세요.')}else api('me').then(u=>user=u).catch(()=>toast('서버 연결을 확인해 주세요.')).finally(()=>{account();route()})

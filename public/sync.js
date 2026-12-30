@@ -18,12 +18,19 @@ async function run(count){
  for(const [i,c] of cuts.entries())c.scene={hits:[i*2+1]}
  $('#quality').value='720'
  {
-  await renderMovie()
+  await renderMovie({forceWebM:count===2})
   const M=MovieCodecs
   const input=new M.Input({formats:M.ALL_FORMATS,source:new M.BlobSource(rendered.blob)})
   const v=await input.getPrimaryVideoTrack(),a=await input.getPrimaryAudioTrack()
+  let introFrames=0,first,changed=0
   let ons=[],sounds=[],last=-1
   for await (const {canvas,timestamp} of new M.CanvasSink(v,{width:32,height:18,fit:'fill',poolSize:1}).canvases()){
+   if(timestamp<.999){
+    introFrames++
+    const pixels=canvas.getContext('2d').getImageData(0,0,32,18).data
+    if(!first)first=pixels
+    else if(pixels.some((v,i)=>Math.abs(first[i]-v)>18))changed++
+   }
    if(timestamp>=.999&&canvas.getContext('2d').getImageData(10,7,1,1).data[1]>125&&timestamp>last+.5)ons.push(last=timestamp)
   }
   last=-1
@@ -31,6 +38,7 @@ async function run(count){
    const i=buffer.getChannelData(0).findIndex(x=>Math.abs(x)>.04)
    if(i>=0&&timestamp>last+.5)sounds.push(last=timestamp+i/buffer.sampleRate)
   }
+  if(introFrames!==30||changed<15)throw Error('Intro frames: '+introFrames+' / motion: '+changed)
   const complete=ons.length===count&&sounds.length===count
   const delta=complete?ons.map((x,i)=>Math.round(1000*(x-sounds[i]))):[]
   const ok=complete&&delta.every(x=>Math.abs(x)<=34)
@@ -38,7 +46,7 @@ async function run(count){
   const tags=await input.getMetadataTags()
   const cover=tags.images?.[0]?.data,expected=new Uint8Array(await rendered.jpg.arrayBuffer())
   if(!cover||cover.length!==expected.length||!cover.every((x,i)=>x===expected[i]))throw Error('Cover mismatch')
-  log('CLUTCH · 1s + JPG'+' · '+rendered.blob.type+' · '+(ok?'통과':'확인 필요')+' · '+detail)
+  log('CLUTCH · '+introFrames+' frames + JPG'+' · '+rendered.blob.type+' · '+(ok?'통과':'확인 필요')+' · '+detail)
   input.dispose()
  }
  log('진단 완료')
