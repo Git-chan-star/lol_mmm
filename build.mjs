@@ -5,6 +5,11 @@ await cp('public','dist',{recursive:true})
 for(const [name,source] of fonts){
  const pkg='node_modules/'+source.split('/').slice(0,source.startsWith('@')?2:1).join('/')
  await cp('node_modules/'+source,'dist/'+name)
+ // Pretendard v1.3.9 ships its license separately, copied with public/ above.
+ if(name==='pretendard.woff2'){
+  await readFile('dist/pretendard-license.txt')
+  continue
+ }
  const license=(await readdir(pkg)).find(path=>/^(license|ofl)(\..*)?$/i.test(path))
  if(!license)throw Error('Missing font license for '+name)
  await cp(pkg+'/'+license,'dist/'+name.replace('.woff2','-license.txt'))
