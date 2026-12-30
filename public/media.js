@@ -58,7 +58,7 @@ function mark(){
  g.fillStyle='white';g.font='900 124px "Malgun Gothic", sans-serif';g.fillText($('#headline').value.trim()||best?.title||'나의 하이라이트',89,890,1710)
  g.font='bold 49px "Malgun Gothic", sans-serif';g.fillStyle='#e7e8ef';g.fillText([$('#champ').value.trim(),$('#nick').value.trim()].filter(Boolean).join('  /  '),96,990,1720)
 }
-function jpeg(){if(!posterArt)throw Error('먼저 챔피언이나 스킨 일러스트를 선택해 주세요.');return new Promise(ok=>$('#thumb').toBlob(ok,'image/jpeg',.91))}
+function jpeg(){if(!posterArt){$('#champ').scrollIntoView({block:'center'});$('#champ').focus();throw Error('먼저 챔피언이나 스킨 일러스트를 선택해 주세요.')}return new Promise(ok=>$('#thumb').toBlob(ok,'image/jpeg',.91))}
 function drawCuts(){
  if($('#thumb')?.getContext)mark()
  $('#clips').innerHTML=cuts.map(([a,b],i)=>`<div class="scene"><div class="why"><strong>${esc(cuts[i].scene?(analysis.indexOf(cuts[i].scene)+1)+"위 · "+cuts[i].scene.title:"직접 지정")}</strong> ${cuts[i].scene?clock(cuts[i].scene.peak)+" · "+esc(cuts[i].scene.reason):""}</div><div class="cut"><button data-op="jump" data-i="${i}" class="jump">${icon('Play',14)} ${clock(a)}</button><input aria-label="시작 초" type="number" step=".1" min="0" max="${duration}" value="${+a.toFixed(1)}" data-j="0" data-i="${i}"> ~ <input aria-label="종료 초" type="number" step=".1" min="0" max="${duration}" value="${+b.toFixed(1)}" data-j="1" data-i="${i}">${btn('remove','','X','circle','data-i="'+i+'" aria-label="구간 제외"')}</div></div>`).join('')||'원하는 시점으로 이동해 장면을 추가하세요.'
@@ -161,7 +161,7 @@ async function openMedia(blob,record=null,rule='rank'){
  ${btn('export','매드무비 제작','WandSparkles','primary wide')}
  ${cloud?'<p class="option">보관함은 파일당 50MB까지 저장돼요. 더 큰 영상도 PC에서 편집하고 내려받을 수 있어요.</p>':''}
  ${blob&&(!cloud||blob.size<=cloud.limit)?btn('saveOriginal','원본만 보관함에 저장','Save','outline wide option'):''}
- <p>현재 탭에서 편집해요. 추천 구간의 길이 합계를 기준으로 하며 슬로모션 적용 시 길어질 수 있어요.</p></div>`
+ <p>현재 탭에서 편집해요. <a href="./sync.html" target="_blank" rel="noopener">영상과 소리 싱크 진단</a> · 추천 구간의 길이 합계를 기준으로 하며 슬로모션 적용 시 길어질 수 있어요.</p></div>`
  job('영상 확인 중')
  try{
   const v=$('#source'),ready=once(v,'loadeddata');if(cloud&&sourceId)v.crossOrigin='anonymous';v.src=objectURL;await ready

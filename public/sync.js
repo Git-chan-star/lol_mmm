@@ -35,7 +35,7 @@ async function run(){
   const input=new M.Input({formats:M.ALL_FORMATS,source:new M.BlobSource(rendered.blob)})
   const v=await input.getPrimaryVideoTrack(),a=await input.getPrimaryAudioTrack()
   let ons=[],sounds=[],last=-1
-  for await (const {canvas,timestamp} of new M.CanvasSink(v,{width:32,height:18}).canvases()){
+  for await (const {canvas,timestamp} of new M.CanvasSink(v,{width:32,height:18,fit:'fill',poolSize:1}).canvases()){
    if(canvas.getContext('2d').getImageData(10,7,1,1).data[1]>125&&timestamp>last+.5)ons.push(last=timestamp)
   }
   last=-1

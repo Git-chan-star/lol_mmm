@@ -85,7 +85,7 @@ function readScore(gray,w=384,y=7,origin=127){
    }
    return value
   }
-  const blue=number(27,false),red=number(56,true)
+  const blue=number(24,false),red=number(56,true)
   if(blue!=null&&red!=null)best.gap=red-blue
  }
  return best
@@ -322,7 +322,7 @@ function detect(samples,duration,extra=[]){
   const damage=official.reduce((n,v)=>n+(v.damage||0),0)
   const burst=Math.max(0,...fight.map(f=>fight.filter(b=>b.t>f.t-3&&b.t<=f.t).reduce((s,b)=>s+b.burst,0)))
   const pressure=damage?damage/(450+90*(level||10)):burst*10/(6+(level||10)*.4)
-  const stressed=fight.filter(f=>f.t>=begin-5&&f.enemies>=2&&f.enemies<=5)
+  const stressed=fight.filter(f=>f.t>=(low??begin)-5&&f.t<=(low??begin)&&f.enemies>=2&&f.enemies<=5)
   const surrounded=low!=null&&stressed.length>=2
   const win=official.some(v=>v.outnumbered)||(
    countAround(fight,f=>f.allies>=1&&f.allies<=3&&f.enemies>=4&&f.enemies<=5)>=2&&
@@ -338,7 +338,7 @@ function detect(samples,duration,extra=[]){
    }
   }
   const before=valid.filter(f=>f.t>=start&&f.t<begin&&f.overlay).at(-1)
-  start=Math.max(0,start,before?before.t+.5:0)
+  start=Math.min(begin,Math.max(0,start,before?before.t+.5:0))
   // Hold the gold/kill cue. Continue only while there is pursuit, damage
   // or an immediate trade death (as in Escape Artist and Shimadah).
   let end=Math.max(peak,low||0)+1.55
