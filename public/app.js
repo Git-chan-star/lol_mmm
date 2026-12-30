@@ -101,13 +101,13 @@ if(globalThis.customElements)customElements.define('champion-gallery',class exte
 
 function home(){
  main.innerHTML=`<section class="hero"><champion-gallery aria-hidden="true"></champion-gallery><div class="wrap splash">
- <div class="eyebrow"><i></i> LEAGUE OF LEGENDS</div>
- <h1>나의 플레이,<br><em>한 편의 매드무비.</em></h1>
+ <div class="eyebrow"><i></i> Mad Movie Maker</div>
+ <h1>화려한 플레이,<br><em>나만의 매드무비</em></h1>
  <p>플레이 영상 하나로 명장면 선택부터 편집, 썸네일까지.</p>
- <div class="row actions">${btn('make','매드무비 만들기','Upload','primary')}${outLink()}</div>
+ <div class="row actions">${btn('make','매드무비 제작','Upload','primary')}${outLink()}</div>
  <div class="out-hero">${outEntry()}</div>
  </div></section>
- <section class="wrap how"><h2>매드무비 만드는 법</h2><div class="steps">${[['FolderOpen','롤 녹화 폴더 연결','Outplayed를 연결하거나 영상을 직접 선택하세요.'],['WandSparkles','명장면 자동 편집','1초 인트로와 결정타 슬로모션을 자동으로 더해요.'],['Download','저장과 다운로드','완성된 영상과 썸네일을 보관하세요.']].map(([ic,t,d])=>'<div>'+icon(ic,27)+'<h3>'+t+'</h3><p>'+d+'</p></div>').join('')}</div></section>`
+ <section class="wrap how"><h2>매드무비 만드는 법</h2><div class="steps">${[['FolderOpen','롤 녹화 폴더 연결','Outplayed를 연결하거나 영상을 직접 선택하세요.'],['WandSparkles','명장면 자동 편집','간편하게 나만의 화려한 플레이가 담긴 매드무비를 생성하세요.'],['Download','저장과 다운로드','완성된 영상과 썸네일을 보관하세요.']].map(([ic,t,d])=>'<div>'+icon(ic,27)+'<h3>'+t+'</h3><p>'+d+'</p></div>').join('')}</div></section>`
 }
 function guide(){
  main.innerHTML=`<section class="wrap page guide"><div class="eyebrow"><i></i> GUIDE</div><h1>이용 가이드</h1>
@@ -119,7 +119,7 @@ function guide(){
  ['명장면은 어떻게 찾나요?','우측 상단의 본인 킬·데스·어시스트와 하단 체력 바가 보이는 16:9 플레이 영상을 권장해요. 연속 처치, 적 체력 변화, 인원 차이, 생존, 백도어 후보를 점수로 비교해요. 화면으로 추정한 값에는 오차가 있어요. 경기 타임라인 JSON을 추가하면 처치별 피해와 승리 기록을 활용해요. 챔피언과 스킨을 선택하면 Riot Data Dragon에서 일러스트를 불러와요.'],
  ['영상 편집과 음악은 어떻게 설정하나요?','한 가지 편집 스타일로 자동 제작해요. 길이와 해상도를 선택하세요. 음원을 추가하면 배경음악을 섞습니다. 사용 권한이 있는 파일을 선택해 주세요. 내보내기 중에는 이 탭을 화면에 유지하세요.'],
  ['영상을 어디에 저장하나요?',cloud?'파일을 열면 브라우저에서 편집합니다. 보관함에 저장을 누르면 영상과 썸네일을 Supabase 비공개 저장소에 전송합니다. 파일당 최대 50MB까지 저장할 수 있습니다. 큰 파일은 PC에 내려받으세요.':'파일을 열면 이 브라우저에서 편집합니다. 로그인 후 보관함 저장을 누른 영상만 이 PC의 서버에 전송됩니다. 원본과 완성본은 각각 저장할 수 있으며 직접 삭제할 때까지 유지됩니다.'],
- ['영상과 사진을 받으려면 가입해야 하나요?','회원가입 없이도 편집과 다운로드가 가능합니다. 계정은 영상 보관함을 이용할 때 필요합니다.']].map(([t,d],i)=>`<details ${!i?'open':''}><summary>${t}${icon('ChevronDown')}</summary><p>${d}</p></details>`).join('')}<div class="row wrapbtn">${btn('make','매드무비 만들기','Upload','primary')}${outLink('outline')}${outEntry()}</div><div class="legacy-rec">${btn('recorder','자체 녹화 앱 베타 안내','','subtle')}</div></section>`
+ ['영상과 사진을 받으려면 가입해야 하나요?','회원가입 없이도 편집과 다운로드가 가능합니다. 계정은 영상 보관함을 이용할 때 필요합니다.']].map(([t,d],i)=>`<details ${!i?'open':''}><summary>${t}${icon('ChevronDown')}</summary><p>${d}</p></details>`).join('')}<div class="row wrapbtn">${btn('make','매드무비 제작','Upload','primary')}${outLink('outline')}${outEntry()}</div><div class="legacy-rec">${btn('recorder','자체 녹화 앱 베타 안내','','subtle')}</div></section>`
 }
 function empty(ic,t,d,buttons){return `<div class="empty">${icon(ic,42)}<h2>${t}</h2><p>${d}</p><div class="row">${buttons}</div></div>`}
 async function library(){

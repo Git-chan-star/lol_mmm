@@ -58,7 +58,7 @@ function secondsOf(text){
  return +(m[1]||0)*60+Number(m[2]+'.'+(m[3]||'0'))
 }
 function maker(){
- main.innerHTML=`<section class="wrap page"><div class="eyebrow"><i></i> STUDIO</div><div class="sectionHead"><h1>매드무비 만들기</h1><button class="subtle" data-op="replace" hidden>다른 영상 선택</button></div>
+ main.innerHTML=`<section class="wrap page"><div class="eyebrow"><i></i> STUDIO</div><div class="sectionHead"><h1>매드무비 제작</h1><button class="subtle" data-op="replace" hidden>다른 영상 선택</button></div>
  <input id="pick" type="file" accept="video/mp4,video/webm,.mp4,.webm" hidden>
  <div class="drop">${icon('CloudUpload',50)}<h2>플레이 영상을 여기에 놓으세요</h2><p>PC에 녹화한 롤 플레이 영상을 선택하세요.</p>${btn('pick','영상 선택하기','Upload','primary')}<div class="note">MP4 · WebM &nbsp; / &nbsp; 최대 8GB</div></div>
  <div class="rec-entry">${outEntry()}<span>·</span>${outLink('subtle')}</div>
