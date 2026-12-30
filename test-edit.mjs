@@ -1,3 +1,5 @@
+import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 const require=createRequire(import.meta.url)
@@ -82,3 +84,24 @@ assert.ok(mixed.data[0][48000]<mixed.data[0][30000]*.6)
 const outro=await mix({frames:45,start:60,ending:true},null,constant,0,.5,()=>{})
 assert.ok(outro.data[0].at(-1)<.001)
 console.log('PASS: top N, disadvantage, separate survival horizon, timeline, 24 sync markers with cuts, speed changes and resampling')
+
+
+// Two user-added ranges with no automatic highlights must draw every frame.
+{
+ const {paint,assignEffects}=runInNewContext(readFileSync(new URL('./public/render.js',import.meta.url),'utf8')+'\n;({paint,assignEffects})')
+ const edits=plan([[12,17],[72,78]].map(range=>Object.assign(range,{pinned:true})),true)
+ assignEffects(edits)
+ let drawn=0
+ const frame={width:1920,height:1080}
+ const ctx={canvas:{width:1280,height:720},fillRect(){},createRadialGradient(){return {addColorStop(){}}},
+  drawImage(source,...rect){
+   assert.equal(source,frame)
+   assert.deepEqual(rect,[0,0,1280,720])
+   drawn++
+  }}
+ for(const edit of edits){
+  assert.equal(edit.hits.length,0)
+  for(let i=0;i<edit.frames;i++)paint(ctx,frame,edit,edit.source((i+.5)/30))
+ }
+ assert.equal(drawn,330)
+}
