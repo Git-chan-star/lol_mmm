@@ -5,9 +5,27 @@ function icon(k,s=19){return '<svg aria-hidden="true" viewBox="0 0 24 24" width=
 const btn=(op,name,ic='',cls='outline',extra='')=>`<button class="${cls}" data-op="${op}" ${extra}>${ic?icon(ic):''}${name}</button>`
 const closeBtn=btn('close','','X','circle close','aria-label="닫기"')
 function plans(plan='basic'){
+ const rows=[
+  ["보관함 저장 한도","10개","100개"],
+  ["제작 가능 횟수","제한 없음","100회"],
+  ["자동 편집",true,true],
+  ["Outplayed 연동",true,true],
+  ["요금제 변경 시 영상 유지",true,true],
+  ["한도 도달 후 추가 저장",false,false],
+  ["횟수 소진 후 재선택","—",true],
+  ["자동 갱신",false,false],
+  ["체험 중 실제 결제",false,false]
+ ]
+ const cell=value=>typeof value==='boolean'
+  ?'<td class="'+(value?'yes':'no')+'">'+(value?'O':'X')+'</td>'
+  :'<td>'+value+'</td>'
  return `<fieldset class="plans"><legend>요금제 선택</legend>
- ${['basic','pro'].map((p,i)=>`<label><input type="radio" name="plan" value="${p}" ${p===plan?'checked':''}><b>${i?'Pro · $2 / 100':'Basic · $0'}</b><span>${i?'100':'10'} <span>매드무비</span></span></label>`).join('')}
- </fieldset><p class="plan-note">Pro는 2달러에 제작 100회입니다. 자동 갱신 없이 소진 후 다시 선택할 수 있어요.</p><p class="plan-note">두 요금제 모두 자동 편집과 Outplayed를 지원해요. 체험 기간에는 결제되지 않아요.</p>`
+ ${['basic','pro'].map((p,i)=>`<label><input type="radio" name="plan" value="${p}" ${p===plan?'checked':''}><b>${i?'Pro · $2':'Basic · $0'}</b></label>`).join('')}
+ </fieldset>
+ <table class="plan-compare">
+ <thead><tr><th scope="col">비교 항목</th><th scope="col">Basic</th><th scope="col">Pro</th></tr></thead>
+ <tbody>${rows.map(([label,basic,pro])=>'<tr><th scope="row">'+label+'</th>'+cell(basic)+cell(pro)+'</tr>').join('')}</tbody>
+ </table>`
 }
 let user=null,videos=[],file=null,objectURL='',page='home',rendered=null,pending=null,busy=false,tm
 const clock=n=>[Math.floor(n/60),Math.floor(n%60)].map(x=>String(x).padStart(2,'0')).join(':')
@@ -162,7 +180,7 @@ async function op(a,b){
  dialog(`<div class="pad"><h2 translate="no">${esc(user.name)}</h2><p>${esc(user.email)}</p><p><b>${user.plan==='pro'?'Pro · 100':'Basic · 10'}</b> <span>매드무비</span></p>${left==null?'':'<p><span>남은 제작 횟수</span> · '+left+' / 100</p>'}${btn('plan','요금제 변경','','primary wide')}${btn('logout','로그아웃','LogOut','outline wide')}</div>`);break
  }
  case 'plan':
-  dialog('<div class="pad"><h2>요금제 변경</h2>'+plans(user.plan)+'<p>Basic으로 바꿔도 저장한 영상은 유지돼요. 10개 이상이면 새로 저장할 수 없어요.</p>'+btn('applyPlan','변경하기','','primary wide')+'</div>');break
+  dialog('<div class="pad"><h2>요금제 변경</h2>'+plans(user.plan)+btn('applyPlan','변경하기','','primary wide')+'</div>');break
  case 'applyPlan':{
   b.disabled=true
   try{
