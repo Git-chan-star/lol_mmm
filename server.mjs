@@ -16,6 +16,8 @@ db.exec('CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQ
 'CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,uid INTEGER REFERENCES users ON DELETE CASCADE,expires INTEGER);'+
 'CREATE TABLE IF NOT EXISTS videos(id TEXT PRIMARY KEY,uid INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,title TEXT NOT NULL,champ TEXT,style TEXT,kind TEXT,seconds REAL,size INTEGER,format TEXT,created INTEGER,poster BLOB);'+
 'CREATE INDEX IF NOT EXISTS library_idx ON videos(uid,created DESC)')
+if(!db.prepare('PRAGMA table_info(users)').all().some(c=>c.name==='plan'))
+ db.exec("ALTER TABLE users ADD COLUMN plan TEXT NOT NULL DEFAULT 'basic' CHECK(plan IN ('basic','pro'))")
 const run=(sql,...args)=>db.prepare(sql).run(...args),get=(sql,...args)=>db.prepare(sql).get(...args)
 let codecs
 const port=Number(process.env.PORT||4273),srv=createServer((req,res)=>route(req,res).catch(e=>{
@@ -93,8 +95,10 @@ async function route(req,res){
   return file(req,res,join(root,'public',name),types[extname(name)])
  }
  const token=pack(req.headers.cookie?.match(/(?:^|; *)mad=([a-f0-9]{64})/)?.[1]||'')
- const user=get('SELECT id,email,name FROM users JOIN sessions ON users.id=sessions.uid WHERE token=? AND expires>?',token,Date.now())
+ const user=get('SELECT id,email,name,plan FROM users JOIN sessions ON users.id=sessions.uid WHERE token=? AND expires>?',token,Date.now())
  const cookie=(key,age)=>res.setHeader('Set-Cookie','mad='+key+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+age)
+ if(p==='/api/locale')return send({country:''})
+ if(p==='/api/delivery')return send({enabled:false},503)
  if(p==='/api/me'&&method==='GET')return send(user||null)
  if(p==='/api/logout'&&method==='POST'){run('DELETE FROM sessions WHERE token=?',token);cookie('',0);return send(true)}
  if(['/api/login','/api/signup'].includes(p)&&method==='POST'){
@@ -109,16 +113,23 @@ async function route(req,res){
    const digest=await derive(pw,salt)
    if(register){
     if(row)bad('이미 등록된 이메일입니다. 로그인해 주세요.',409)
-    row={id:run('INSERT INTO users (email,name,pass) VALUES (?,?,?)',email,name,salt+':'+digest.toString('hex')).lastInsertRowid,name}
+    const plan=data.plan==='pro'?'pro':'basic'
+    row={id:run('INSERT INTO users (email,name,pass,plan) VALUES (?,?,?,?)',email,name,salt+':'+digest.toString('hex'),plan).lastInsertRowid,name,plan}
    }else if(!row||!timingSafeEqual(digest,Buffer.from(row.pass.split(':')[1],'hex')))bad('이메일 또는 비밀번호가 올바르지 않습니다.',401)
    const key=randomBytes(32).toString('hex')
    run('DELETE FROM sessions WHERE expires<=? OR token=?',now,token)
    run('INSERT INTO sessions VALUES (?,?,?)',pack(key),row.id,now+week*1000)
-   cookie(key,week);return send({id:row.id,email,name:row.name})
+   cookie(key,week);return send({id:row.id,email,name:row.name,plan:row.plan})
   }finally{busy.delete(email)}
  }
  if(!user)bad('로그인이 필요합니다.',401)
  const uid=user.id
+ if(p==='/api/plan'&&method==='POST'){
+  const {plan}=await json(req)
+  if(!['basic','pro'].includes(plan))bad('Invalid plan')
+  run('UPDATE users SET plan=? WHERE id=?',plan,uid)
+  return send({...user,plan})
+ }
  if(p==='/api/videos'&&method==='GET')return send(db.prepare('SELECT id,title,champ,style,kind,seconds,size,created,format,poster IS NOT NULL AS cover FROM videos WHERE uid=? ORDER BY created DESC').all(uid))
  if(p==='/api/videos'&&method==='POST'){
   const title=(url.searchParams.get('title')||'').trim().slice(0,80)
@@ -130,6 +141,11 @@ async function route(req,res){
    await pipeline(req,new Transform({transform(c,enc,cb){bytes+=c.length;if(header.length<32)header=Buffer.concat([header,c.subarray(0,32)]);cb(null,c)}}),createWriteStream(temp,{flags:'wx'}))
    const format=header.subarray(4,8).toString()==='ftyp'?'mp4':header.subarray(0,4).toString('hex')==='1a45dfa3'?'webm':''
    if(!format||bytes!==length)bad('정상적인 MP4 또는 WebM 영상을 등록해 주세요.')
+   if(url.searchParams.get('kind')==='edit'){
+    const max=get('SELECT plan FROM users WHERE id=?',uid).plan==='pro'?100:10
+    if(get("SELECT count(*) AS n FROM videos WHERE uid=? AND kind='edit'",uid).n>=max)
+     bad('Library limit reached / 보관함 저장 한도에 도달했어요.',409)
+   }
    renameSync(temp,dest)
    run('INSERT INTO videos VALUES (?,?,?,?,?,?,?,?,?,?,NULL)',id,uid,title,(url.searchParams.get('champ')||'').slice(0,50),(url.searchParams.get('style')||'').slice(0,30),url.searchParams.get('kind')==='edit'?'edit':'original',seconds,bytes,format,Date.now())
    return send({id},201)

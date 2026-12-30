@@ -31,7 +31,7 @@ const ctx=vm.createContext({
  icon:()=>'',esc:String,clock:String,btn:(id,name)=>id+name, $:s=>s==='#out-error'?error:null,$$:()=>[],
  dialog:(html,cls)=>Object.assign(modal,{html,className:cls,open:true}),closeDialog:()=>Object.assign(modal,{open:false,className:''}),
  toast:s=>answered=s,
- openMedia:async (f,record,mode)=>{assert.equal(mode,"rank");sent=f.name},renderMovie:async ()=>{rendered=true;renders++},
+ openMedia:async (f,record,mode)=>{assert.equal(mode,"rank");sent=f.name},user:{id:1},beginResult(){},failResult(){},exportMovie:async ()=>{rendered=true;renders++},
  storage:async (action,data)=>{if(action==='write')saved={...data,seen:[...data.seen]};if(action==='clear')saved=null;return saved}
 })
 vm.runInContext(readFileSync('public/outplayed.js','utf8')+`
@@ -84,5 +84,9 @@ lol.add('changed.mp4','different file')
 await action('delete')
 assert.ok(lol.map.has('changed.mp4'));assert.match(error.textContent,/다른 파일/)
 await action('keep')
+lol.add('review.mp4')
+await scan();await quiet()
+await action('review')
+assert.equal(sent,'review.mp4');assert.equal(renders,1)
 await action('clear');assert.equal(saved,null);assert.ok(lol.map.has(sent))
 console.log('PASS: baseline, game scope, growth, unreadable files, denied permission, same-size change, exact delete, render once, changed identity, disconnect')

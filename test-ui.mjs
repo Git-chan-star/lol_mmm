@@ -6,18 +6,20 @@ const document={querySelector(k){if(!nodes.has(k))nodes.set(k,{innerHTML:'',data
 const env=vm.createContext({document,console,window:{scrollTo(){}},location:{hash:'',protocol:'file:'},clearTimeout(){},setTimeout(){},assert})
 for(const file of ['icons','highlights','media','render','outplayed','app'])vm.runInContext(readFileSync('public/'+file+'.js','utf8'),env,{filename:file})
 await vm.runInContext(`(async()=>{
-assert.match(main.innerHTML,/IMPACT/);assert.match(main.innerHTML,/CINEMATIC/)
+assert.doesNotMatch(main.innerHTML,/CINEMATIC|GLITCH|data-op="compare"/)
 assert.match(main.innerHTML,/Outplayed 다운로드/)
 assert.match(main.innerHTML,/download.overwolf.com/)
 assert.match(main.innerHTML,/out-settings/)
 await op('out-settings',{dataset:{}})
-assert.match(modal.innerHTML,/Full Match/)
+assert.match(modal.innerHTML,/current-password/);pending=null;user={id:1,plan:'basic',name:'Test'};await op('out-settings',{dataset:{}});assert.match(modal.innerHTML,/Full Match/)
 await op('recorder',{dataset:{}})
 assert.ok(modal.innerHTML.includes('href="./MadMovieRecorder-0_1_0-x64.zip" download'))
 assert.match(modal.innerHTML,/MadMovieRecorder\.exe/)
 auth(true);assert.match(modal.innerHTML,/nickname/)
 auth(false);assert.match(modal.innerHTML,/current-password/)
-for(let i=0;i<4;i++)preview(i)
+auth(true);assert.match(modal.innerHTML,/basic" checked/);assert.match(modal.innerHTML,/Pro · [$]2/)
+await op('profile',{dataset:{}});assert.match(modal.innerHTML,/data-op="plan"/)
+await op('plan',{dataset:{}});assert.match(modal.innerHTML,/applyPlan/)
 guide();assert.match(main.innerHTML,/WebM/)
 maker();assert.match(main.innerHTML,/8GB/)
 for(const d of [4,61,90,150,300,3600]){
@@ -31,6 +33,5 @@ for(const d of [4,61,90,150,300,3600]){
 }
 videos=[{id:'x',title:'<img onerror=x>',champ:'',seconds:10,format:'mp4'}]
 await watch('x');assert.ok(!modal.innerHTML.includes('<img onerror'))
-console.log('PASS: home, account forms, styles, guide, upload, segment bounds, output escaping')
+console.log('PASS: home, account forms, plans, guest access, guide, upload, segment bounds, output escaping')
 })()`,env)
-

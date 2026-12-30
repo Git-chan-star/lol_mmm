@@ -14,6 +14,24 @@ for(let i=24;i<30;i++)Object.assign(frames[i],{enemies:0,me:{x:450,y:201}})
 frames[28].overlay=true
 const best=detect(frames,600)[0]
 assert.ok(best.surrounded&&best.win&&best.end<28)
+const soloFight=(foes,helpers=0,death=Infinity)=>Array.from({length:60},(_,t)=>({
+ t,conf:1,k:+(t>=23),d:+(t>=death),a:0,me:{x:420,y:215},
+ life:t>=22&&t<29?.03:.8,allies:1+helpers,enemies:t>=18&&t<27?foes:0
+}))
+for(const n of [2,3]){
+ const play=detect(soloFight(n),60)[0]
+ assert.ok(play.solo&&!play.win&&play.surrounded)
+ assert.ok(play.start<=16&&play.end>27&&play.end<29)
+ assert.ok(!detect(soloFight(n,1),60)[0].solo)
+ // Death at 32s is ten seconds after low HP, only five after escape.
+ assert.equal(detect(soloFight(n,0,32),60)[0].low,undefined)
+}
+const quiet=soloFight(1).map(f=>({...f,life:.8}))
+const single=detect(quiet,60)[0]
+assert.ok(single.end-single.peak>=1&&single.end-single.peak<=1.5)
+const exact=detect(quiet,60,[{t:22.78,id:1,kills:1},{t:22.78,id:2,assist:true}])[0]
+assert.deepEqual(exact.hits,[22.78])
+assert.equal(exact.count,1)
 const timeline={info:{frames:[{timestamp:0,participantFrames:{1:{level:9}},events:[
  {type:'CHAMPION_KILL',timestamp:51000,killerId:1,victimId:8,victimDamageReceived:[{participantId:1,magicDamage:30,physicalDamage:700},{participantId:5,magicDamage:900}]},
  {type:'BUILDING_KILL',teamId:100,towerType:'NEXUS_TURRET',timestamp:120000},
@@ -23,6 +41,7 @@ const timeline={info:{frames:[{timestamp:0,participantFrames:{1:{level:9}},event
 const extra=matchEvents(timeline,[1],1)
 assert.equal(extra[0].damage,730)
 assert.equal(extra[0].t,50)
+assert.ok(!detect([],220,extra).find(s=>s.peak===50).reason.includes('킬 0 → 1'))
 assert.ok(extra[1].backdoor)
 assert.ok(detect([],220,extra)[0].backdoor)
 assert.throws(()=>matchEvents(timeline,[1,3,5]))

@@ -5,17 +5,17 @@ const Timeline=(()=>{
  function plan(cuts,flow){
   let cursor=0
   return cuts.map(c=>{
-   const [a,b]=c,hits=(c.scene?.hits||[]).filter(t=>t>=a&&t<b)
+   const [a,b]=c,hits=(c.scene?.hits?.length?c.scene.hits:[c.hit??c.scene?.peak]).filter(t=>t>=a&&t<b)
    const peak=hits.at(-1)
    const left=flow&&peak!=null?Math.max(a,peak-.48):b
    const right=left===b?b:Math.min(b,peak+.12)
-   const slow=(right-left)/.72,span=left-a+slow+b-right
+   const slow=(right-left)/.64,span=left-a+slow+b-right
    const frames=Math.max(1,Math.round(span*fps)),start=cursor
    cursor+=frames
    function source(u){
     const t=u*span*fps/frames
     if(t<=left-a)return a+t
-    if(t<=left-a+slow)return left+(t-left+a)*.72
+    if(t<=left-a+slow)return left+(t-left+a)*.64
     return right+t-(left-a)-slow
    }
    return {a,b,start,frames,source,hits,scene:c.scene}

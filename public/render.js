@@ -1,42 +1,75 @@
+const smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)}
+function intro(g,cover,t){
+ const {width:w,height:h}=g.canvas
+ const glide=1-(1-t)**3,exit=smooth((t-.79)/.21)
+ // Hold the type on the left margin. The art drifts, then pushes into the cut.
+ const k=1.015+.044*glide+.065*exit
+ g.drawImage(cover,-w*(k-1)*.34,-h*(k-1)*.61,w*k,h*k)
+ g.save()
+ g.globalCompositeOperation='screen'
+ const x=w*(1.8*t-.42)
+ g.transform(1,0,-.38,1,0,0)
+ const shine=g.createLinearGradient(x,0,x+w*.46,0)
+ for(const [stop,c] of [[0,'#ffffff00'],[.65,'#e6ffb32e'],[.96,'#ffffff0c'],[1,'#ffffff00']])shine.addColorStop(stop,c)
+ g.fillStyle=shine;g.fillRect(x,0,w*.46,h)
+ g.fillStyle='#dcff8a';g.fillRect(x+.35*w,0,w*.0016,h)
+ g.restore()
+ for(let i=0;i<26;i++){
+  const a=(i*.618+t*.18)%1,b=(i*.357-t*.32+1)%1
+  g.fillStyle='rgba(209,255,132,'+(.52*Math.sin(Math.PI*b))+')'
+  g.fillRect(w*a,h*b,w*(.001+i%4*.002),h*.002)
+ }
+ g.fillStyle='#e7ffbf';g.fillRect(0,h*.992,w*t,h*.008)
+ g.fillStyle='rgba(232,255,193,'+exit*.32+')';g.fillRect(0,0,w,h)
+}
 function paint(ctx,frame,c,t){
  const {width:w,height:h}=ctx.canvas
- const hit=Math.min(...c.hits.map(k=>Math.abs(k-t)))
- const impact=Math.max(0,1-hit/.48)
- const focus=c.scene?.centers?.reduce((p,f)=>!p||Math.abs(f.t-t)<Math.abs(p.t-t)?f:p,null)
- const zoom=1+(selected===0?.16:selected===1?.09:0)*impact
+ const hit=c.hits.reduce((p,k)=>Math.abs(k-t)<Math.abs(p-t)?k:p,Infinity)
+ const dt=t-hit,primary=hit===c.hits.at(-1)
+ const rise=smooth((dt+.65)/.63),release=1-smooth((dt-.055)/.55)
+ const push=rise*release*(primary?1:.54)
+ const snap=smooth((dt+.065)/.084)*(1-smooth((dt-.019)/.17))*(primary?1:.62)
+ // Blend nearby HUD observations so the crop never snaps between detections.
+ let fx=.5,fy=.5,weight=1
+ for(const f of c.scene?.centers||[]){
+  const a=3*smooth(1-Math.abs(f.t-t)/.9)
+  fx+=a*f.x;fy+=a*f.y;weight+=a
+ }
+ fx/=weight;fy/=weight
+ const zoom=1+.124*push+.088*snap
  const scale=Math.min(w/frame.width,h/frame.height)*zoom
  const dw=frame.width*scale,dh=frame.height*scale
- const x=(w-dw)*(focus?.x??.5),y=(h-dh)*(focus?.y??.5)
+ const x=(w-dw)*fx+w*.006*snap*Math.cos(dt*65),y=(h-dh)*fy+h*.007*snap*Math.sin(dt*72)
  ctx.fillStyle='black';ctx.fillRect(0,0,w,h);ctx.drawImage(frame,x,y,dw,dh)
- // Keep the health evidence legible in a clutch zoom.
- if(c.scene?.low&&zoom>1.01){
+ if(snap>.05){
+  ctx.save();ctx.globalCompositeOperation='screen'
+  for(const k of [.012,.032,.061]){
+   ctx.globalAlpha=.082*snap
+   ctx.drawImage(frame,x-dw*k*fx,y-dh*k*fy,dw*(1+k),dh*(1+k))
+  }
+  ctx.restore()
+ }
+ const join=smooth(1-(t-c.a)/.12)
+ if(push+join>0){
+  const shade=ctx.createRadialGradient(w*fx,h*fy,h*.19,w*fx,h*fy,h*.84)
+  shade.addColorStop(0,'#00000000');shade.addColorStop(1,'rgba(2,8,20,'+(.48*push)+')')
+  ctx.fillStyle=shade;ctx.fillRect(0,0,w,h)
+  ctx.fillStyle='rgba(222,246,255,'+(.072*snap+.12*join)+')';ctx.fillRect(0,0,w,h)
+ }
+ if(c.scene?.low&&zoom>1.001){
   const a=frame.width,b=frame.height
   ctx.drawImage(frame,a*.337,b*.897,a*.326,b*.103,w*.337,h*.897,w*.326,h*.103)
  }
- const left=t-c.a,right=c.b-t
- if(selected===0&&impact>.3){
-  ctx.fillStyle='rgba(255,80,40,'+impact*.18+')';ctx.fillRect(0,0,w,h)
- }else if(selected===2&&(impact>.1||left<.18)){
-  for(let i=0;i<6;i++){
-   let y=h*(.1+i*.14)
-   ctx.drawImage(ctx.canvas,0,y,w,h*.07,(i%2?1:-1)*w*.024,y,w,h*.07)
-  }
-  ctx.fillStyle='#ad27ff29';ctx.fillRect(0,0,w,h)
- }else if(selected===3){
-  ctx.fillStyle='#ffc36314';ctx.fillRect(0,0,w,h)
-  ctx.fillStyle='black';ctx.fillRect(0,0,w,h*.076);ctx.fillRect(0,h*.924,w,h*.076)
- }
- if(selected===3){
-  ctx.fillStyle='rgba(0,0,0,'+Math.max(0,1-Math.min(left,right)/.24)+')';ctx.fillRect(0,0,w,h)
- }
 }
-async function renderMovie(){
+async function renderMovie({forceWebM=false}={}){
  if(!cuts.length)throw Error('장면을 한 개 이상 선택해 주세요.')
  if(cuts.reduce((n,[a,b])=>n+b-a,0)>180.1)throw Error('구간의 합계를 3분 이내로 줄여 주세요.')
  if(!window.VideoEncoder||!window.AudioEncoder)throw Error('영상 인코딩을 지원하는 PC용 Chrome 또는 Edge에서 열어 주세요.')
  const M=globalThis.MovieCodecs
  if(!M)throw Error('편집 모듈 로드 실패. 새로고침하거나 로컬 설치 시 npm install 후 다시 실행하세요.')
- const plan=Timeline.plan(cuts,selected===1),fps=Timeline.fps
+ const plan=Timeline.plan(cuts,true),fps=Timeline.fps
+ const owner=user?.id
+ for(const edit of plan)edit.start+=fps
  const total=plan.at(-1).start+plan.at(-1).frames,seconds=total/fps
  const height=+$('#quality').value,width=height/9*16
  const c=canvas(width,height),ctx=c.getContext('2d')
@@ -48,6 +81,7 @@ async function renderMovie(){
  job('영상과 소리의 시간축을 맞추고 있어요');$('#job').scrollIntoView({block:'center'})
  let input,out,finished=false
  try{
+  const jpg=await jpeg(),skin=Artwork.caption(),champ=$("#champ").value.trim(),title=$("#title").value.trim()||"Mad Movie"
   const source=file instanceof Blob?new M.BlobSource(file):new M.UrlSource(new URL(objectURL,location.href))
   input=new M.Input({formats:M.ALL_FORMATS,source})
   const video=await input.getPrimaryVideoTrack(),audio=await input.getPrimaryAudioTrack()
@@ -57,17 +91,27 @@ async function renderMovie(){
   const audioSink=audio&&volume?new M.AudioBufferSink(audio):null
   const music=bgm?await new OfflineAudioContext(2,1,48000).decodeAudioData(await bgm.arrayBuffer()):null
   const withAudio=!!(audioSink||music)
-  const mp4=await M.canEncodeVideo('avc',{width,height,bitrate})&&(!withAudio||await M.canEncodeAudio('aac',{numberOfChannels:2,sampleRate:48000,bitrate:128000}))
+  const mp4=!forceWebM&&await M.canEncodeVideo('avc',{width,height,bitrate})&&(!withAudio||await M.canEncodeAudio('aac',{numberOfChannels:2,sampleRate:48000,bitrate:128000}))
   const ext=mp4?'mp4':'webm'
   out=new M.Output({format:mp4?new M.Mp4OutputFormat():new M.WebMOutputFormat(),target:new M.BufferTarget()})
   const vs=new M.CanvasSource(c,{codec:mp4?'avc':'vp9',bitrate,keyFrameInterval:2})
   out.addVideoTrack(vs,{frameRate:fps})
   const sound=withAudio?new M.AudioBufferSource({codec:mp4?'aac':'opus',bitrate:128000}):null
   if(sound)out.addAudioTrack(sound)
+  out.setMetadataTags({title,images:[{kind:'coverFront',mimeType:'image/jpeg',data:new Uint8Array(await jpg.arrayBuffer())}]})
   await out.start()
+  const cover=await createImageBitmap(jpg)
+  try{
+   for(let i=0;i<fps;i++){
+    ensure();intro(ctx,cover,i/(fps-1))
+    await vs.add(i/fps,1/fps,{keyFrame:i===0})
+   }
+  }finally{cover.close()}
+  if(sound)await sound.add(await Timeline.mix({start:0,frames:fps},null,music,0,musicVol,ensure))
   for(const edit of plan){
    ensure()
-   const times=Array.from({length:edit.frames},(_,i)=>edit.source(i/fps))
+   // Sample the frame center to avoid systematically presenting peaks a frame late.
+   const times=Array.from({length:edit.frames},(_,i)=>edit.source((i+.5)/fps))
    const pcm=sound?await Timeline.mix(edit,audioSink,music,volume,musicVol,ensure):null
    let i=0
    for await(const sample of sink.canvasesAtTimestamps(times)){
@@ -85,13 +129,8 @@ async function renderMovie(){
   ensure();vs.close();sound?.close();await out.finalize();finished=true;ensure()
   const blob=new Blob([out.target.buffer],{type:'video/'+ext})
   if(blob.size<300)throw Error('영상 출력에 실패했어요. 해상도를 낮춰 주세요.')
-  if(exportUrl)URL.revokeObjectURL(exportUrl)
-  exportUrl=URL.createObjectURL(blob);rendered={blob,style:presets[selected][0],seconds:seconds}
-  const result=$('#result');result.hidden=false;result.className='panel'
-  result.innerHTML=`<h2>매드무비가 완성됐어요</h2><video controls playsinline src="${exportUrl}"></video><div class="row"><a class="primary" href="${exportUrl}" download="mad-movie.${ext}">${icon('Download')} ${ext.toUpperCase()} 다운로드</a>${btn('poster','썸네일 저장','Image')}${cloud&&blob.size>cloud.limit?'<p>50MB를 초과했어요. PC에 내려받거나 더 짧게 다시 제작하세요.</p>':btn('saveResult','보관함에 저장','Save')}</div>`
-  const player=result.querySelector('video')
-  player.onloadedmetadata=()=>{if(Number.isFinite(player.duration))rendered.seconds=player.duration}
-  result.scrollIntoView({block:'center'})
+  rendered={blob,jpg,style:'CLUTCH',title,champ,skin,seconds,ext,owner}
+  return rendered
  }finally{
   if(out&&!finished)await out.cancel().catch(()=>{})
   input?.dispose()
