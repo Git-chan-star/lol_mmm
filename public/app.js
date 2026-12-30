@@ -86,7 +86,7 @@ if(globalThis.customElements)customElements.define('champion-gallery',class exte
    img.alt=''
    img.dataset.champion=id
    img.fetchPriority='low'
-   img.src='https://ddragon.leagueoflegends.com/cdn/img/champion/splash/'+id+'_0.jpg'
+   img.src='./art/'+id+'.webp'
    return img
   }
   let next=prepare()
