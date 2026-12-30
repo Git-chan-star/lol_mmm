@@ -207,3 +207,45 @@ window.onhashchange=route
 window.onbeforeunload=e=>{if(busy){e.preventDefault();e.returnValue=''}}
 if(cloud)window.addEventListener('storage',e=>{if(e.key?.startsWith('sb-')&&e.key.endsWith('-auth-token')&&!busy){api('me').then(u=>{if(u?.id===user?.id&&u?.plan!==user?.plan){user=u;account();if(page==='library')library()}else if(u?.id!==user?.id){user=u;videos=[];closeDialog();account();if(page==='library')library();if(sourceId){resetMedia();maker()}}}).catch(()=>{})}})
 if(location.protocol==='file:'){account();route();toast('계정과 보관함은 Start.cmd로 실행해 주세요.')}else api('me').then(u=>user=u).catch(()=>toast('서버 연결을 확인해 주세요.')).finally(()=>{account();route()})
+
+// Sample a short pointer path. Paint only text backgrounds, never an overlay.
+if(window.matchMedia){
+ const motion=window.matchMedia('(prefers-reduced-motion:no-preference) and (forced-colors:none)')
+ const ink=new Map()
+ let frame=0
+ function paintLetters(now){
+  frame=0
+  for(const [el,path] of ink){
+   while(path.length&&now-path[0].time>=1000)path.shift()
+   if(!motion.matches||!el.isConnected||!path.length){
+    el.style.removeProperty('--ink-trail')
+    ink.delete(el)
+    continue
+   }
+   const bands=path.map(({x,y,time,dx,dy,r})=>{
+    const t=Math.max(0,(now-time)/1000),fade=(1-t)**2
+    const cx=Math.round(x+dx*t),cy=Math.round(y+dy*t+Math.sin(5*t)*r*.12)
+    const size=Math.round(r*(1-.48*t))
+    const alpha=Math.round(255*fade).toString(16).padStart(2,'0')
+    return 'radial-gradient(ellipse '+size+'px '+Math.round(size*.76)+'px at '+cx+'px '+cy+'px,#faffff'+alpha+',#52edff'+alpha+' 15%,#255ada'+alpha+' 37%,#ff8360'+alpha+' 58%,#fff6dd'+alpha+' 66%,transparent 100%)'
+   })
+   el.style.setProperty('--ink-trail',bands.reverse().join(','))
+  }
+  if(ink.size)frame=requestAnimationFrame(paintLetters)
+ }
+ document.addEventListener('pointermove',e=>{
+  if(!motion.matches||e.pointerType==='touch')return
+  const el=e.target.closest('.splash h1 em,.splash h1,.page h1,.how h2,.steps h3,.guide h2,nav a,.logo span,.logo b')
+  if(!el)return
+  const rect=el.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top
+  const time=performance.now(),path=ink.get(el)||[],last=path.at(-1)
+  const r=Math.max(21,parseFloat(getComputedStyle(el).fontSize)*1.05)
+  const linked=last&&time-last.time<95
+  const dx=linked?x-last.x:0,dy=linked?y-last.y:0
+  if(linked&&Math.hypot(dx,dy)<3)return
+  const count=Math.min(6,Math.max(1,Math.ceil(Math.hypot(dx,dy)/(r*.44))))
+  for(let i=count-1;i>=0;i--)path.push({x:x-dx*i/count,y:y-dy*i/count,time,dx:dx/count,dy:dy/count,r})
+  ink.set(el,path.slice(-12))
+  if(!frame)frame=requestAnimationFrame(paintLetters)
+ },{passive:true})
+}
