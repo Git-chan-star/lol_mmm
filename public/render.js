@@ -69,7 +69,9 @@ function paint(ctx,frame,c,t){
  const zoom=1+(fxMode==='tunnel' ? .18 : fxMode==='flare' ? .07 : .124)*push+(fxMode==='prism' ? .045 : .088)*snap
  const scale=Math.min(w/frame.width,h/frame.height)*zoom
  const dw=frame.width*scale,dh=frame.height*scale
- const x=(w-dw)*fx+w*.006*snap*Math.cos(dt*65),y=(h-dh)*fy+h*.007*snap*Math.sin(dt*72)
+ // Without a hit dt is -Infinity. Even zero shake times cos(-Infinity) is NaN.
+ const x=(w-dw)*fx+(snap?w*.006*snap*Math.cos(dt*65):0)
+ const y=(h-dh)*fy+(snap?h*.007*snap*Math.sin(dt*72):0)
  ctx.fillStyle='black';ctx.fillRect(0,0,w,h);ctx.drawImage(frame,x,y,dw,dh)
  if(fxMode==='prism'&&snap>.05){
   // Opposing displaced highlights, kept away from the crosshair.
@@ -228,3 +230,4 @@ async function renderMovie({forceWebM=false}={}){
   idle()
  }
 }
+
