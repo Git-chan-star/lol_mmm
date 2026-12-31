@@ -1,9 +1,16 @@
 import {randomInt,randomUUID,createHmac} from 'node:crypto'
 const env=process.env
 const project='https://fctmimpvutcvzlnwzqtc.supabase.co'
-const sender=()=>env.GMAIL_USER?.trim().toLowerCase()
-const password=()=>env.GMAIL_APP_PASSWORD?.replace(/\s/g,'')
-const enabled=()=>!!(/^[a-z0-9.]+@gmail\.com$/.test(sender())&&/^[a-zA-Z0-9]{16}$/.test(password())&&env.SUPABASE_SERVICE_ROLE_KEY&&env.CRON_SECRET)
+const clean=s=>s?.replace(/[\s\u200B-\u200D\u2060]/gu,'')
+const sender=()=>clean(env.GMAIL_USER)?.toLowerCase()
+const password=()=>clean(env.GMAIL_APP_PASSWORD)
+const missing=()=>Object.entries({
+ GMAIL_USER:/^[a-z0-9.]+@gmail\.com$/.test(sender()),
+ GMAIL_APP_PASSWORD:/^[a-zA-Z0-9]{16}$/.test(password()),
+ SUPABASE_SERVICE_ROLE_KEY:!!env.SUPABASE_SERVICE_ROLE_KEY,
+ CRON_SECRET:!!env.CRON_SECRET?.trim()
+}).filter(([,ok])=>!ok).map(([key])=>key)
+const enabled=()=>missing().length===0
 const token=value=>createHmac('sha256',env.SUPABASE_SERVICE_ROLE_KEY).update(value).digest('hex')
 const ago=ms=>new Date(Date.now()-ms).toISOString()
 const hour=3600000
@@ -113,9 +120,18 @@ export async function serve(req,res,db,mail=gmail){
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store')
  if(req.method==='GET'&&!req.headers.authorization)return res.json({enabled:enabled()})
- if(req.method!=='GET'&&!enabled())return res.status(503).json({enabled:false})
+ const diagnose=req.method==='POST'&&req.body?.action==='diagnose'
+ if(!diagnose&&req.method!=='GET'&&!enabled())return res.status(503).json({enabled:false})
  try{
   const {createClient}=await import('@supabase/supabase-js')
+  if(diagnose){
+   const auth=req.headers.authorization
+   if(!auth?.startsWith('Bearer ')||req.headers['x-studio']!=='1')fail(401)
+   const client=createClient(project,env.SUPABASE_ANON_KEY||env.SUPABASE_SERVICE_ROLE_KEY,{global:{headers:{Authorization:auth}},auth:{persistSession:false,autoRefreshToken:false}})
+   const role=await client.rpc('beta',{action:'role',payload:{}})
+   if(role.error||role.data!==true)fail(403)
+   return res.json({missing:missing()})
+  }
   const db=createClient(project,env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}})
   return await serve(req,res,db)
  }catch(e){return res.status(e.status||503).json({sent:false})}
