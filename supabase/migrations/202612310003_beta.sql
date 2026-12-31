@@ -100,7 +100,6 @@ begin
   insert into mad_social.events(visitor,kind,src,seconds) values(t,k,case when payload->>'src' in ('youtube','discord','naver','google','instagram','opgg','other') then payload->>'src' else 'direct' end,least(86400,greatest(0,(payload->>'seconds')::int)));
   return 'true';
  end if;
- if not exists(select from auth.users where id=me and email_confirmed_at is not null) then raise exception 'Login required'; end if;
  if action='guest_rating' then
   if t is null or (payload->>'visitor') is null or coalesce(score,0) not between 1 and 5 or length(msg)>1500 then raise exception 'invalid'; end if;
   perform pg_advisory_xact_lock(hashtextextended(payload->>'visitor',754));
@@ -108,6 +107,7 @@ begin
   insert into mad_social.inbox(guest,kind,target,note,stars,topic) values((payload->>'visitor')::uuid,action,t,msg,score,left(payload->>'topic',60));
   return 'true';
  end if;
+ if not exists(select from auth.users where id=me and email_confirmed_at is not null) then raise exception 'Login required'; end if;
  if action='role' then return to_jsonb(staff); end if;
  if action in ('feedback','support','post','comment') then
   perform pg_advisory_xact_lock(hashtextextended(me::text,753));
@@ -130,7 +130,7 @@ begin
   return 'true';
  end if;
  if action='stats' then
-  return (with e as (select *, (at at time zone 'Asia/Seoul')::date as d from mad_social.events where at>=since_at)
+  return (with e as (select *, (events.at at time zone 'Asia/Seoul')::date as d from mad_social.events where at>=since_at)
    select jsonb_build_object(
     'users',(select count(*) from auth.users where email_confirmed_at>=since_at),
     'posts',(select count(*) from mad_social.posts where created>=since_at),
