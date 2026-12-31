@@ -1,5 +1,11 @@
 // Only static studio interface copy is eligible for translation.
 const studioLabels={
+ "선택한 목록과 같은 순서의 사용 가능한 모음 음원 파일을 아래에 첨부하세요.":"Attach a licensed audio mix matching this track list below.",
+ "음악 모음에서 곡 선택":"Choose a track from a mix",
+ "곡별 시작 시간과 제목":"Track start times and titles",
+ "음악 파일을 선택하고 한 줄에 한 곡씩 입력하세요. 마지막 곡은 파일 끝까지 재생돼요.":"Choose an audio file and enter one track per line. The last track ends at the end of the file.",
+ "시작 시간을 오름차순으로 입력하세요.":"Enter timestamps in ascending order.",
+ "곡의 시작 시간과 음악 파일을 확인하세요.":"Check the track start and audio file.",
  "샘플로 자동 첨부 진단":"Test automatic attachment with a sample",
  "샘플을 저장했어요. 잠시 후 제작 여부를 물어봐요.":"Sample saved. The montage prompt will appear shortly.",
  "Outplayed 자동 첨부 진단":"Outplayed attachment test",

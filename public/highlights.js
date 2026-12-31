@@ -353,19 +353,20 @@ function detect(samples,duration,extra=[]){
    !fight.some(f=>f.t>=begin-5&&f.allies>1)))
   const backdoor=g.backdoor||official.some(v=>v.backdoor)
   // Start at approach/first exchange, not a fixed offset from the kill.
-  let start=begin-3.2,last=begin
+  const extended=solo||win||surrounded
+  let start=begin-2.55,last=begin
   for(const f of [...fight].reverse()){
    if(f.t>=begin)continue
-   if(last-f.t>2.6||f.t<begin-8)break
-   if(f.drop>.04||f.burst>.08||f.enemies&&f.enemies<=5){
-    start=Math.min(start,f.t-2);last=f.t
+   if(last-f.t>2.6||f.t<begin-(extended?8:6))break
+   if(f.drop>.04||f.burst>.08||(f.enemies&&f.enemies<=5&&(extended||begin-f.t<2.5))){
+    start=Math.min(start,f.t-(extended?2:1.25));last=f.t
    }
   }
   const before=valid.filter(f=>f.t>=start&&f.t<begin&&f.overlay).at(-1)
   start=Math.min(begin,Math.max(0,start,before?before.t+.5:0))
   // Hold the gold/kill cue. Continue only while there is pursuit, damage
   // or an immediate trade death (as in Escape Artist and Shimadah).
-  let end=Math.max(peak,low||0)+(count===1?1.35:1.55)
+  let end=Math.max(peak,low||0)+(count===1?1.05:1.35)
   if(g.escape>peak)end=Math.max(end,g.escape+.65)
   for(const f of valid.filter(f=>f.t>peak&&f.t<=peak+6)){
    if(f.overlay){end=Math.min(end,f.t-.35);break}

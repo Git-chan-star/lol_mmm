@@ -254,7 +254,12 @@ async function openMedia(blob,record=null){
  <label>출력 해상도<select id="quality"><option value="1080">1080p</option><option value="720">720p</option></select></label></div>
  <label>배경음악<select id="track"><option value="auto">자동 선택</option><option value="pulse">Pulse · 144 BPM</option><option value="drift">Drift · 112 BPM</option><option value="trance">Trance D Base Dance · Frank Nora · CC0</option><option value="west">3 am West End · Statusq · CC0</option><option value="file">내 음악</option><option value="off">음악 끄기</option></select></label>
  <div id="listen" hidden><audio controls preload="none"></audio><a target="_blank" rel="noopener noreferrer">CC0 · 출처</a></div>
+ <small id="mixHelp" hidden>선택한 목록과 같은 순서의 사용 가능한 모음 음원 파일을 아래에 첨부하세요.</small>
  <label>배경음악 추가 (선택)<input type="file" accept="audio/*" id="music" class="bgm"></label>
+ <details><summary>음악 모음에서 곡 선택</summary>
+ <label>곡별 시작 시간과 제목<textarea id="chapters" rows="4" style="width:100%" placeholder="00:00 Track 1&#10;03:25 Track 2"></textarea></label>
+ <small>음악 파일을 선택하고 한 줄에 한 곡씩 입력하세요. 마지막 곡은 파일 끝까지 재생돼요.</small>
+ <p id="chapterError" role="status"></p></details>
  <div class="pair"><label>게임 소리<input type="range" id="volume" value="75" aria-label="게임 소리"></label><label>음악 볼륨<input type="range" id="musicVol" value="40" aria-label="음악 볼륨"></label></div>
  ${btn('export','매드무비 제작','WandSparkles','primary wide')}
  ${cloud?'<p class="option">보관함은 파일당 50MB까지 저장돼요. 더 큰 영상도 PC에서 편집하고 내려받을 수 있어요.</p>':''}
@@ -272,7 +277,18 @@ async function openMedia(blob,record=null){
   })
   $('#markOut').value=timecode(Math.min(10,duration))
   const track=$('#track'),player=$('#listen audio')
+  Timeline.mixes.forEach((mix,index)=>{
+   const group=document.createElement('optgroup')
+   group.label=index?'NCS · 캐리모드 ON · 1:41:47':'NCS #1 · 1:04:29'
+   for(const [i,part] of mix.entries()){
+    const label=clock(part.start)+'–'+clock(part.end)+' · '+part.name
+    group.append(new Option(label,'mix:'+index+':'+i))
+   }
+   track.append(group)
+  })
+  track.style.maxWidth='100%'
   track.onchange=()=>{
+   $('#mixHelp').hidden=!track.value.startsWith('mix:')
    player.pause();player.removeAttribute('src')
    const song=commonsTracks[track.value]
    $('#listen').hidden=!song
@@ -282,7 +298,26 @@ async function openMedia(blob,record=null){
    }
    player.load()
   }
-  $('#music').onchange=()=>{track.value=$('#music').files.length?'file':'auto';track.onchange()}
+  const chapters=$('#chapters'),upload=$('#music')
+  function populate(){
+   track.querySelectorAll('[data-part]').forEach(o=>o.remove())
+   $('#chapterError').textContent=''
+   track.value=upload.files.length?'file':'auto'
+   if(upload.files.length&&chapters.value.trim()){
+    try{
+     const parts=Timeline.chapters(chapters.value)
+     parts.forEach(({name},i)=>{
+      const option=new Option(name,'part-'+i)
+      option.dataset.part=i
+      track.add(option)
+     })
+     track.value='part-0'
+    }catch(e){$('#chapterError').textContent=e.message}
+   }
+   track.onchange()
+  }
+  upload.onchange=()=>{if(!track.value.startsWith('mix:'))populate()}
+  chapters.oninput=populate
   framesRead=result.frames;analysis=result.scenes;readCount=result.readings;sampleCount=result.samples
   recommend()
   editor.hidden=false

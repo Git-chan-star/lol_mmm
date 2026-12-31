@@ -51,11 +51,65 @@ function assignEffects(plan){
   pool.splice(pool.indexOf(last),1)
  }
 }
+// Decode only the selected chapter, even for hour-long recordings.
+async function readPart(M,file,part,maxSeconds){
+ const input=new M.Input({formats:M.ALL_FORMATS,source:new M.BlobSource(file)})
+ try{
+  const audio=await input.getPrimaryAudioTrack()
+  if(!audio||!await audio.canDecode())throw Error('곡의 시작 시간과 음악 파일을 확인하세요.')
+  const start=part.start,end=Math.min(part.end??Infinity,start+maxSeconds,await input.computeDuration())
+  if(!(end>start))throw Error('곡의 시작 시간과 음악 파일을 확인하세요.')
+  let out,used=0
+  for await(const {buffer,timestamp} of new M.AudioBufferSink(audio).buffers(start,end)){
+   ensure()
+   const rate=buffer.sampleRate
+   out??=new AudioBuffer({numberOfChannels:Math.min(2,buffer.numberOfChannels),sampleRate:rate,length:Math.ceil((end-start)*rate)})
+   const pos=Math.round((timestamp-start)*rate),from=Math.max(0,-pos),to=Math.min(buffer.length,out.length-pos)
+   if(to<=from)continue
+   for(let ch=0;ch<out.numberOfChannels;ch++)out.copyToChannel(buffer.getChannelData(ch).subarray(from,to),ch,pos+from)
+   used+=to-from
+  }
+  if(!used)throw Error('곡의 시작 시간과 음악 파일을 확인하세요.')
+  return out
+ }finally{input.dispose()}
+}
+// Look for a sustained horizontal turquoise cast meter in the player's own HUD.
+function castInset(ctx,frame,c,t,dt){
+ if(dt< -1.55||dt>.32||!c.scene||c.scene.backdoor)return
+ if(!c.meter)c.meter=canvas(144,48).getContext('2d',{willReadFrequently:true})
+ const w=frame.width,h=frame.height
+ c.meter.drawImage(frame,w*.39,h*.735,w*.22,h*.16,0,0,144,48)
+ const pixels=c.meter.getImageData(0,0,144,48).data
+ let row=-1
+ for(let y=5;y<46;y++){
+  let run=0
+  for(let x=0;x<144;x++){
+   const i=(y*144+x)*4
+   run=pixels[i+1]>125&&pixels[i+2]>120&&pixels[i]<pixels[i+1]*.62?run+1:0
+   if(run>=34&&x-run<52){row=y;break}
+  }
+  if(row>=0)break
+ }
+ if(row>=0){
+  if(Math.abs(row-c.prevRow)<=2){
+   c.strip??=canvas(640,106)
+   c.strip.getContext('2d').drawImage(frame,w*.39,h*(.735+row/300-.028),w*.22,h*.037,0,0,640,106)
+   c.shown=t
+  }
+  c.prevRow=row
+ }else c.prevRow=undefined
+ if(!c.strip||t-c.shown>.34)return
+ const W=ctx.canvas.width,H=ctx.canvas.height
+ ctx.save()
+ ctx.globalAlpha=smooth(1-(t-c.shown)/.34)*smooth((.32-dt)/.16)
+ ctx.drawImage(c.strip,W*.335,H*.695,W*.33,H*.097)
+ ctx.restore()
+}
 function paint(ctx,frame,c,t){
  const {width:w,height:h}=ctx.canvas
  const hit=c.hits.reduce((p,k)=>Math.abs(k-t)<Math.abs(p-t)?k:p,Infinity)
  const dt=t-hit,primary=hit===c.hits.at(-1)
- const rise=smooth((dt+.65)/.63),release=1-smooth((dt-.055)/.55)
+ const rise=smooth((dt+.84)/.81),release=1-smooth((dt-.055)/.43)
  const push=rise*release*((c.scene?.score??200)>=175?1:.48)
  const snap=smooth((dt+.065)/.084)*(1-smooth((dt-.019)/.17))*(primary?1:.62)
  // Blend nearby HUD observations so the crop never snaps between detections.
@@ -66,7 +120,7 @@ function paint(ctx,frame,c,t){
  }
  fx/=weight;fy/=weight
  const fxMode=c.fx||'echo'
- const zoom=1+(fxMode==='tunnel' ? .18 : fxMode==='flare' ? .07 : .124)*push+(fxMode==='prism' ? .045 : .088)*snap
+ const zoom=1+.065*push+(fxMode==='tunnel' ? .18 : fxMode==='flare' ? .07 : .124)*push+(fxMode==='prism' ? .045 : .088)*snap
  const scale=Math.min(w/frame.width,h/frame.height)*zoom
  const dw=frame.width*scale,dh=frame.height*scale
  // Without a hit dt is -Infinity. Even zero shake times cos(-Infinity) is NaN.
@@ -120,6 +174,7 @@ function paint(ctx,frame,c,t){
   ctx.fillStyle=shade;ctx.fillRect(0,0,w,h)
   ctx.fillStyle='rgba(222,246,255,'+(.072*snap+.025*join)+')';ctx.fillRect(0,0,w,h)
  }
+ if(Number.isFinite(dt))castInset(ctx,frame,c,t,dt)
  if(c.scene?.low&&zoom>1.001){
   const a=frame.width,b=frame.height
   ctx.drawImage(frame,a*.337,b*.897,a*.326,b*.103,w*.337,h*.897,w*.326,h*.103)
@@ -141,8 +196,10 @@ async function renderMovie({forceWebM=false}={}){
  const c=canvas(width,height),ctx=c.getContext('2d')
  const volume=+$('#volume').value/100,musicVol=+$('#musicVol').value/100
  const style=$('#track').value
- const bgm=style==='file'?$('#music').files[0]:null
- if(style==='file'&&!bgm)throw Error('음악 파일을 선택해 주세요.')
+ const [,mixIndex,songIndex]=style.split(':')
+ const part=style.startsWith('mix:')?Timeline.mixes[mixIndex][songIndex]:style.startsWith('part-')?Timeline.chapters($('#chapters').value)[Number(style.slice(5))]:null
+ const bgm=style==='file'||part?$('#music').files[0]:null
+ if((style==='file'||part)&&!bgm)throw Error('음악 파일을 선택해 주세요.')
  const max=height===1080?10000000:6000000
  const bitrate=cloud&&$('#bitrate').value==='cloud'?Math.min(max,Math.floor(42000000*8/seconds-128000)):max
  $('#listen audio')?.pause();$('#source').pause();$('#result video')?.pause();$('#result').hidden=true
@@ -157,9 +214,10 @@ async function renderMovie({forceWebM=false}={}){
   if(audio&&volume&&!await audio.canDecode())throw Error('게임 소리 코덱을 지원하지 않아요. AAC 또는 Opus 원본을 사용하세요.')
   const sink=new M.CanvasSink(video,{poolSize:3})
   const audioSink=audio&&volume?new M.AudioBufferSink(audio):null
-  const music=bgm?await new OfflineAudioContext(2,1,48000).decodeAudioData(await bgm.arrayBuffer()):style==='off'||!musicVol?null:
+  const music=!musicVol?null:part?await readPart(M,bgm,part,seconds+2):bgm?await new OfflineAudioContext(2,1,48000).decodeAudioData(await bgm.arrayBuffer()):style==='off'||!musicVol?null:
    commonsTracks[style]?await publicTrack(commonsTracks[style]):
    Timeline.score(style==='auto'?(plan.some(x=>x.scene?.score>=200)||plan.length>=5?'pulse':'drift'):style)
+  Timeline.syncMusic(plan,music)
   const withAudio=!!(audioSink||music)
   const mp4=!forceWebM&&await M.canEncodeVideo('avc',{width,height,bitrate})&&(!withAudio||await M.canEncodeAudio('aac',{numberOfChannels:2,sampleRate:48000,bitrate:128000}))
   const ext=mp4?'mp4':'webm'
