@@ -46,7 +46,7 @@ function posts(){
     <label>보관함 매드무비<select required name="video"><option value="">영상 선택</option>${movies.map(v=>'<option translate="no" value="'+esc(v.id)+'">'+esc(v.title)+' · '+clock(v.seconds)+' · '+date(v.created)+'</option>').join('')}</select></label>
     <label>제목<input required maxlength="80" name="heading"></label>
     <label>내용 (선택)<textarea name="body" rows="3"></textarea></label><output>0 / 100</output>
-    <p>게시하면 로그인한 회원이 볼 수 있어요.</p><button class="primary wide">게시하기</button></form>`)
+    <p>게시하면 로그인한 회원이 볼 수 있어요.</p><label><input type="checkbox" required> <span>영상과 음악을 공유할 권리가 있으며 타인의 개인정보를 확인했습니다.</span></label><button class="primary wide">게시하기</button></form>`)
    const form=$('.publish'),body=form.elements.body
    body.oninput=()=>{body.value=[...body.value].slice(0,100).join('');form.querySelector('output').textContent=[...body.value].length+' / 100'}
    form.onsubmit=async e=>{
@@ -70,9 +70,10 @@ function posts(){
    <video controls playsinline preload="metadata" src="${esc(src)}"></video>
    <div class="copy" translate="no">${esc(p.body)}</div>
    <div class="sectionHead"><div class="postStats"></div><button class="outline react"></button></div>
-   <form class="row"><input required placeholder="댓글을 입력하세요" aria-label="댓글"><button class="primary">등록</button></form>
+   <button class="text flag">게시물 신고</button><form class="row"><input maxlength="500" required placeholder="댓글을 입력하세요" aria-label="댓글"><button class="primary">등록</button></form>
    <div class="replies" aria-live="polite"></div></div>`,'large')
   const panel=$('.postDetail'),react=$('.react'),item=p.id,form=panel.querySelector('form')
+  panel.querySelector('.flag').onclick=()=>Beta.contact('post',item)
   function update(){
    panel.querySelector('.postStats').innerHTML=card.querySelector('.postStats').innerHTML=stats(p)
    react.textContent=studioText(p.mine?'게시 취소':p.liked?'♥ 좋아요 취소':'♡ 좋아요')
@@ -102,8 +103,9 @@ function posts(){
    const ticket=++version,rows=await call('comments',{item})
    if(ticket!==version||!panel.isConnected)return
    p.replies=rows.length;update()
-   panel.querySelector('.replies').innerHTML=rows.map(c=>`<div translate="no"><b>${esc(c.author)}</b> · ${date(c.created)}<div class="copy">${esc(c.content)}</div></div>`).join('')||'<p>첫 댓글을 남겨보세요.</p>'
+   panel.querySelector('.replies').innerHTML=rows.map(c=>`<div translate="no"><b>${esc(c.author)}</b> · ${date(c.created)}<div class="copy">${esc(c.content)}</div><button class="text" data-report="${esc(c.id)}">댓글 신고</button></div>`).join('')||'<p>첫 댓글을 남겨보세요.</p>'
   }
+  panel.querySelector('.replies').onclick=e=>{if(e.target.dataset.report)Beta.contact('comment',e.target.dataset.report)}
   form.onsubmit=async e=>{
    e.preventDefault()
    const input=form.querySelector('input'),message=input.value.trim(),b=form.querySelector('button')

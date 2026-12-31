@@ -19,6 +19,16 @@ async function throttle(db,email,req){
  const now=Date.now()
  // Atomic slots cap verification spam even across separate serverless instances.
  const slots=[email+'@'+Math.floor(now/60000),ip+'#'+Math.floor(now/10000)]
+ // Atomic, bounded hourly budgets across all serverless instances.
+ for(const [key,max] of [[email.toLowerCase(),5],[ip,20]]){
+  let acquired=false
+  for(let i=0;i<max;i++){
+   const {error}=await db.from('mad_mail_rates').insert([{slot:token('hour:'+key+':'+Math.floor(now/hour)+':'+i)}])
+   if(!error){acquired=true;break}
+   if(error.code!=='23505')fail(503)
+  }
+  if(!acquired)fail(429)
+ }
  const {error}=await db.from('mad_mail_rates').insert(slots.map(s=>({slot:token(s)})))
  if(error)fail(error.code==='23505'?429:503)
 }

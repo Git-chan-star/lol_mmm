@@ -7,7 +7,7 @@ const publishable='sb_publishable_bG4xKWnUurbLt7GzecMoyQ_GZHyZVAU'
 const client=createClient(project,publishable)
 const bucket='mad-library', files=client.storage.from(bucket), limit=50000000
 const table=()=>client.from('mad_videos')
-const profile=u=>u?{id:u.id,plan:u.user_metadata?.plan==='pro'?'pro':'basic',email:u.email,name:String(u.user_metadata?.name||u.email.split('@')[0]).slice(0,24)}:null
+const profile=u=>u?{id:u.id,plan:'basic',email:u.email,name:String(u.user_metadata?.name||u.email.split('@')[0]).slice(0,24)}:null
 function check(res,fallback='보관함에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.'){
  if(res.error){
   const message={
@@ -40,7 +40,7 @@ async function api(path,method,data,expected){
   const address={email:data.email.trim(),password:data.password}
   if(path==='signup'&&!data.name?.trim())throw Error('닉네임을 입력해 주세요.')
   const response=path==='signup'
-   ?await client.auth.signUp({...address,options:{data:{name:data.name.trim(),plan:data.plan==='pro'?'pro':'basic'},emailRedirectTo:'https://lolmmm.vercel.app/'}})
+   ?await client.auth.signUp({...address,options:{data:{name:data.name.trim(),plan:'basic'},emailRedirectTo:'https://lolmmm.vercel.app/'}})
    :await client.auth.signInWithPassword(address)
   const signed=check(response,'인증하지 못했어요. 이메일과 비밀번호를 확인해 주세요.')
   return signed.session?profile(signed.user):{verify:true}
@@ -48,10 +48,6 @@ async function api(path,method,data,expected){
  if(path==='logout'){check(await client.auth.signOut({scope:'local'}),'로그아웃에 실패했어요.');return true}
  await session(expected)
  if(path==='pack'&&method==='POST')return check(await client.rpc('demo_pack',{job_id:data.job||null,renew:data.renew===true}))
- if(path==='plan'&&method==='POST'){
-  if(!['basic','pro'].includes(data.plan))throw Error('Invalid plan')
-  return profile(check(await client.auth.updateUser({data:{plan:data.plan}})).user)
- }
  if(path==='videos'&&method==='GET'){
   const rows=check(await table().select('*').eq('user_id',expected).order('created',{ascending:false}))
   if(!rows.length)return []
@@ -146,6 +142,7 @@ async function sendMovie(blob,expected,guest){
 async function board(expected,action,args={}){
  await session(expected)
  const res=await client.rpc('movie_board',{action,...args})
+ if(res.error?.message==='comment rate')throw Error('잠시 후 다시 시도해 주세요.')
  const rows=check(res,res.error?.code==='23505'?'이미 게시한 영상이에요.':'게시물을 처리하지 못했어요. 다시 시도해 주세요.')
  if(action==='feed'&&rows.length){
   const covers=await files.createSignedUrls(rows.map(p=>p.base+'.jpg'),600)
@@ -158,13 +155,21 @@ async function sharedURL(expected,p){
  await session(expected)
  return check(await files.createSignedUrl(p.base+'.'+p.format,300),'영상을 열 수 없어요.').signedUrl
 }
-globalThis.madCloud={board,sharedURL,api,save,url,limit,delivery,sendMovie}
+async function beta(action,payload={},uid){
+ if(uid)await session(uid)
+ const {data,error}=await client.rpc('beta',{action,payload})
+ if(error)throw Error(error.message==='slow down'?'잠시 후 다시 시도해 주세요.':error.code==='23505'?'이미 평가한 영상입니다.':'요청을 처리하지 못했어요. 로그인과 입력 내용을 확인해 주세요.')
+ return data
+}
+globalThis.madCloud={beta,board,sharedURL,api,save,url,limit,delivery,sendMovie}
 
 // Supabase confirmation links may contain credentials in the query or fragment.
-if(__VERCEL_ANALYTICS__)inject({
+function allowAnalytics(){try{return !navigator.globalPrivacyControl&&!localStorage.getItem('mmm-no-stats')}catch{return false}}
+if(__VERCEL_ANALYTICS__ && allowAnalytics())inject({
  ...__VERCEL_ANALYTICS__,
  mode:'production',
  beforeSend(event){
+  if(!allowAnalytics())return null
   const {origin,pathname}=new URL(event.url,location.origin)
   return {...event,url:origin+pathname}
  }

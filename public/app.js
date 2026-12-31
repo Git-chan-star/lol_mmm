@@ -4,28 +4,8 @@ const esc=v=>String(v??'').replace(/[&"<>']/g,k=>'&#'+k.charCodeAt(0)+';')
 function icon(k,s=19){return '<svg aria-hidden="true" viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="'+(k==='Play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+icons[k].map(([t,a])=>'<'+t+' '+Object.entries(a).map(([n,v])=>n+'="'+v+'"').join(' ')+'/>').join('')+'</svg>'}
 const btn=(op,name,ic='',cls='outline',extra='')=>`<button class="${cls}" data-op="${op}" ${extra}>${ic?icon(ic):''}${name}</button>`
 const closeBtn=btn('close','','X','circle close','aria-label="닫기"')
-function plans(plan='basic'){
- const rows=[
-  ["보관함 저장 한도","10개","30개"],
-  ["제작 가능 횟수","10회","100회"],
-  ["자동 편집",true,true],
-  ["Outplayed 연동",true,true],
-  ["요금제 변경 시 영상 유지",true,true],
-  ["한도 도달 후 추가 저장",false,false],
-  ["횟수 소진 후 재선택","—",true],
-  ["자동 갱신",false,false],
-  ["체험 중 실제 결제",false,false]
- ]
- const cell=value=>typeof value==='boolean'
-  ?'<td class="'+(value?'yes':'no')+'">'+(value?'O':'X')+'</td>'
-  :'<td>'+value+'</td>'
- return `<fieldset class="plans"><legend>요금제 선택</legend>
- ${['basic','pro'].map((p,i)=>`<label><input type="radio" name="plan" value="${p}" ${p===plan?'checked':''}><b>${i?'Pro · $2':'Basic · $0'}</b></label>`).join('')}
- </fieldset>
- <table class="plan-compare">
- <thead><tr><th scope="col">비교 항목</th><th scope="col">Basic</th><th scope="col">Pro</th></tr></thead>
- <tbody>${rows.map(([label,basic,pro])=>'<tr><th scope="row">'+label+'</th>'+cell(basic)+cell(pro)+'</tr>').join('')}</tbody>
- </table>`
+function plans(){
+ return '<div class="betaBox"><b>Basic · 무료 베타</b><p>회원당 제작 10회 · 매드무비 보관 10개</p><p>자동 편집과 Outplayed 연동 포함 · Pro 출시 예정</p><input type="hidden" name="plan" value="basic"></div>'
 }
 let user=null,videos=[],file=null,objectURL='',page='home',rendered=null,pending=null,busy=false,tm
 const clock=n=>[Math.floor(n/60),Math.floor(n%60)].map(x=>String(x).padStart(2,'0')).join(':')
@@ -52,7 +32,7 @@ function auth(create=false){
  <form id="auth">${create?'<label>닉네임<input autocomplete="nickname" maxlength="24" name="name" placeholder="사용할 닉네임" required></label>':''}
  <label>이메일<input type="email" name="email" autocomplete="email" placeholder="name@example.com" required></label>
  <label>비밀번호<div class="password"><input type="password" name="password" autocomplete="${create?'new-password':'current-password'}" placeholder="8자 이상 입력" minlength="8" maxlength="128" required>${btn('eye','','Eye','eye','type="button" aria-label="비밀번호 표시"')}</div></label>
- ${create?plans():""}<div class="error"></div><button class="primary wide">${create?'회원가입':'로그인'}</button></form>
+ ${create?plans()+'<label><input type="checkbox" required> <span>이용약관에 동의하고 개인정보 안내를 확인했습니다.</span></label><a href="./#terms" target="_blank" rel="noopener">이용약관 및 개인정보 안내</a>':""}<div class="error"></div><button class="primary wide">${create?'회원가입':'로그인'}</button></form>
  <div class="switch">${create?'이미 계정이 있나요?':'처음 오셨나요?'} ${btn(create?'login':'signup',create?'로그인':'회원가입','','text')}</div></div>`)
  $('#auth').onsubmit=async e=>{
   e.preventDefault();let b=e.currentTarget.querySelector('.primary');b.disabled=true
@@ -62,7 +42,7 @@ function auth(create=false){
     dialog('<div class="pad"><h2>이메일을 확인해 주세요</h2><p>받은 메일에서 가입을 확인한 뒤 로그인하세요. 이미 가입한 경우 바로 로그인할 수 있어요.</p>'+btn('login','로그인','','primary wide')+'</div>')
     return
    }
-   user=signed;account();closeDialog();toast(create?'가입이 완료됐어요.':'로그인했어요.');let cb=pending;pending=null;if(cb)await cb();else if(page==='library')await library();else if(page==='posts')posts()}
+   user=signed;account();closeDialog();toast(create?'가입이 완료됐어요.':'로그인했어요.');let cb=pending;pending=null;if(cb)await cb();else if(page==='library')await library();else if(page==='posts')posts();else if(page==='admin')Beta.dashboard()}
   catch(err){if($('.error'))$('.error').textContent=err.message;else toast(err.message)}finally{b.disabled=false}
  }
 }
@@ -177,24 +157,16 @@ async function op(a,b){
  case 'eye':{let e=$('.password input');e.type=e.type==='text'?'password':'text';b.innerHTML=icon(e.type==='text'?'EyeOff':'Eye');break}
  case 'profile':{
  const left=await api('pack','POST',{}).catch(()=>null)
- dialog(`<div class="pad"><h2 translate="no">${esc(user.name)}</h2><p>${esc(user.email)}</p><p><b>${user.plan==='pro'?'Pro · 30':'Basic · 10'}</b> <span>보관함 저장 한도</span></p>${left==null?'':'<p><span>남은 제작 횟수</span> · '+left+' / '+(user.plan==='pro'?100:10)+'</p>'}${btn('plan','요금제 변경','','primary wide')}${btn('logout','로그아웃','LogOut','outline wide')}</div>`);break
+ const staff=cloud&&await cloud.beta('role',{},user.id).catch(()=>false)
+ dialog(`<div class="pad"><h2 translate="no">${esc(user.name)}</h2><p>${esc(user.email)}</p><p><b>${user.plan==='pro'?'Pro · 30':'Basic · 10'}</b> <span>보관함 저장 한도</span></p>${left==null?'':'<p><span>남은 제작 횟수</span> · '+left+' / '+(user.plan==='pro'?100:10)+'</p>'}${staff?btn('admin','관리자 대시보드','','primary wide'):''}${btn('plan','무료 베타 안내','','outline wide')}${btn('support','문의 및 건의','','outline wide')}${btn('logout','로그아웃','LogOut','outline wide')}</div>`);break
  }
- case 'plan':
-  dialog('<div class="pad"><h2>요금제 변경</h2>'+plans(user.plan)+btn('applyPlan','변경하기','','primary wide')+'</div>');break
- case 'applyPlan':{
-  b.disabled=true
-  try{
-   user=await api('plan','POST',{plan:$('input[name=plan]:checked').value})
-   if(user.plan==='pro')await api('pack','POST',{renew:true})
-   account();closeDialog();toast('요금제를 변경했어요.')
-   if(page==='library')await library()
-  }finally{b.disabled=false}
-  break
- }
- case 'logout':if(busy){toast('작업이 끝난 뒤 로그아웃하세요.');return}if(sourceId&&page==='make'){resetMedia();maker()} await api('logout','POST',{});closeDialog();user=null;videos=[];account();if(page==='library')library();if(page==='posts')posts();toast('로그아웃했어요.');break
+ case 'plan':dialog('<div class="pad">'+plans()+'</div>');break
+ case 'admin':closeDialog();location.hash='admin';break
+ case 'support':if(!user){pending=()=>Beta.contact('support');auth();break}Beta.contact('support');break
+ case 'logout':if(page==='admin')location.hash='home';if(busy){toast('작업이 끝난 뒤 로그아웃하세요.');return}if(sourceId&&page==='make'){resetMedia();maker()} await api('logout','POST',{});closeDialog();user=null;videos=[];account();if(page==='library')library();if(page==='posts')posts();toast('로그아웃했어요.');break
  case 'make':location.hash='make';break
  case 'recorder':recorderInfo();break
- case 'privacy':if(cloud){dialog('<div class="pad"><h2>개인정보 안내</h2><p>Outplayed 폴더를 연결하면 이 브라우저에 폴더 접근 정보와 처리한 파일 경로를 기억합니다. 폴더 연결 화면에서 해제할 수 있어요. 원본 삭제를 명시적으로 선택할 때만 PC 파일을 지웁니다.</p><p>회원 인증과 닉네임 관리는 Supabase Auth를 사용합니다. 공용 PC에서는 사용 후 로그아웃해 주세요.</p><p>보관함에 저장하면 영상과 썸네일을 Supabase에 업로드해요. 이메일 전송을 선택하면 완성본을 임시로 업로드하고 Resend로 24시간 링크를 보내요. 보관함에서 삭제하면 클라우드 파일과 목록이 삭제됩니다. 다운로드한 파일은 유지됩니다.</p><p>챔피언 목록과 일러스트는 Riot Data Dragon에서 받습니다. 영상이나 닉네임은 Riot에 전송하지 않습니다.</p><p>Vercel Web Analytics로 방문자 수와 페이지 조회수를 집계합니다. 이메일, 닉네임, 영상 파일은 방문 통계에 포함하지 않습니다.</p></div>');break}dialog('<div class="pad"><h2>개인정보 안내</h2><p>이 PC의 서버에 이메일, 닉네임, 해시 처리한 비밀번호를 저장합니다. 로그인 쿠키의 유효기간은 7일입니다.</p><p>보관함에 저장한 영상은 로그인한 계정에서만 열 수 있습니다. 보관함에서 삭제하면 이 서버의 영상과 썸네일도 삭제됩니다. 별도로 다운로드한 파일은 유지됩니다.</p></div>');break
+ case 'privacy':if(cloud){Beta.terms();break}dialog('<div class="pad"><h2>개인정보 안내</h2><p>이 PC의 서버에 이메일, 닉네임, 해시 처리한 비밀번호를 저장합니다. 로그인 쿠키의 유효기간은 7일입니다.</p><p>보관함에 저장한 영상은 로그인한 계정에서만 열 수 있습니다. 보관함에서 삭제하면 이 서버의 영상과 썸네일도 삭제됩니다. 별도로 다운로드한 파일은 유지됩니다.</p></div>');break
  case 'filter':$('.filters .active').classList.remove('active');b.classList.add('active');drawList();break
  case 'watch':await watch(id);break
  case 'retry':await library();break
@@ -208,13 +180,15 @@ async function op(a,b){
 }
 let incoming=null
 function route(){
- let next=location.hash.slice(1)||'home';if(!['home','make','guide','library','posts'].includes(next))next='home'
+ let next=location.hash.slice(1)||'home';if(!['home','make','guide','library','posts','admin','terms'].includes(next))next='home'
  if(busy||outplayed.isProcessing()&&modal.open){history.replaceState(null,'','#'+page);toast('작업을 먼저 완료하거나 취소해 주세요.');return}
  if(page==='make'&&file&&!confirm(studioText('편집 화면을 나가면 저장하지 않은 작업이 사라져요. 이동할까요?'))){history.replaceState(null,'','#make');return}
  if(page==='make'&&file)resetMedia()
  page=next;closeDialog();window.scrollTo(0,0)
  $$('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+page))
  if(page==='make'){maker();if(incoming){let v=incoming;incoming=null;openMedia(null,v).catch(e=>toast(e.message))}}
+ else if(page==='admin')Beta.dashboard()
+ else if(page==='terms')Beta.terms(true)
  else if(page==='guide')guide()
  else if(page==='posts')posts()
  else if(page==='library')library().catch(e=>toast(e.message))
