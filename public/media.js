@@ -63,7 +63,7 @@ function maker(){
  <div class="drop">${icon('CloudUpload',50)}<h2>플레이 영상을 여기에 놓으세요</h2><p>PC에 녹화한 롤 플레이 영상을 선택하세요.</p>${btn('pick','영상 선택하기','Upload','primary')}<div class="note">MP4 · WebM &nbsp; / &nbsp; 최대 8GB</div></div>
  <div class="rec-entry">${outEntry()}<span>·</span>${outLink('subtle')}</div>
  <div id="job" hidden><div class="sectionHead"><b id="status"></b>${btn('stop','취소','','text')}</div><progress max="100"></progress><div class="rift"><small>RIFT TMI</small><p id="detail" aria-live="polite"></p></div></div>
- <aside id="waitAd" class="sponsor" hidden><small>AD SPACE / DEMO</small><h2>광고 문의를 받습니다</h2><p>제휴 배너 예시</p>${btn('hideAd','','X','circle','aria-label="닫기"')}</aside><div id="result" hidden></div>
+ <aside id="waitAd" hidden></aside><div id="result" hidden></div>
  <div class="editor" hidden></div>
  <p class="note" id="hint" style="margin-top:24px">${icon('Lock',16)} 보관함 저장이나 이메일 전송을 선택할 때만 영상을 업로드해요.</p></section>`
  $('#pick').onchange=e=>{if(e.target.files[0])openMedia(e.target.files[0]).catch(err=>toast(err.message));e.target.value=''}
@@ -108,7 +108,7 @@ function job(s,n=0){
   if(match>0)storyList.unshift(...storyList.splice(match,1))
   storyIndex=0;nextStory()
   storyTimer=setInterval(nextStory,7500)
-  $('#waitAd').hidden=s.includes('저장')
+  $('#waitAd').hidden=true
  }
  busy=true;$('#job').hidden=false;$('#status').textContent=s;$('#job progress').value=n
  globalThis.progressResult?.(storyList[(storyIndex-1)%storyList.length][1],jobPercent)
@@ -219,7 +219,7 @@ function frameReader(v){
 }
 async function openMedia(blob,record=null){
  if(blob&&(!/\.(mp4|webm)$/i.test(blob.name)||!blob.size||blob.size>8*1024**3))throw Error('8GB 이하의 MP4 또는 WebM 녹화 영상을 선택해 주세요.')
- resetMedia();file=blob||record;sourceId=record?.id||''
+ globalThis.Beta?.track('file');resetMedia();file=blob||record;sourceId=record?.id||''
  objectURL=blob?URL.createObjectURL(blob):cloud?await cloud.url(record):'/api/videos/'+sourceId
  $('.drop').hidden=true;$('#hint').hidden=true;$('#result').hidden=true;$('#result').innerHTML=''
  $('[data-op=replace]').hidden=false
@@ -325,7 +325,7 @@ async function openMedia(blob,record=null){
   for(const input of $$('#length,#sceneCount'))input.onchange=()=>{if(!busy){v.pause();recommend()}}
   for(const el of $$('#nick,#headline'))el.oninput=mark
   records();await Artwork.init()
- }catch(e){resetMedia();maker();throw e}finally{idle()}
+ }catch(e){if(!stopped)globalThis.Beta?.track('error');resetMedia();maker();throw e}finally{idle()}
 }
 async function saveVideo(kind,el){
  if(!user){pending=()=>saveVideo(kind,el);return auth(true)}

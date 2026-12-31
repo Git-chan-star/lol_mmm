@@ -27,17 +27,20 @@ function progressResult(label,n){
 function failResult(reason){updateResult({state:'failed',reason})}
 async function exportMovie(started=false){
  if(!started)beginResult()
+ let start
  try{
   const owner=user?.id,job=owner?crypto.randomUUID():null
-  const exhausted='제작 횟수를 모두 사용했어요. 요금제 변경에서 Pro를 선택하세요.'
+  const exhausted='무료 베타 제작 10회를 모두 사용했어요.'
   if(job&&await api('pack','POST',{})<1)throw Error(exhausted)
   if(owner!==user?.id)throw Error('로그인 상태가 변경됐어요. 새로고침 후 다시 시도해 주세요.')
+  start=performance.now();globalThis.Beta?.track('start')
   const movie=await renderMovie()
   if(job){
    if(owner!==user?.id)throw Error('로그인 상태가 변경됐어요. 새로고침 후 다시 시도해 주세요.')
    const remaining=await api('pack','POST',{job}).catch(()=>api('pack','POST',{job}))
    if(remaining<0)throw Error(exhausted)
   }
+  movie.job=job||crypto.randomUUID();globalThis.Beta?.track('finish',Math.round((performance.now()-start)/1000))
   updateResult({state:'ready',movie})
   const root=document.querySelector('#result')
   if(root.hidden){
@@ -48,7 +51,7 @@ async function exportMovie(started=false){
     beginResult();updateResult({state:'ready',movie:previous})
    }
   }
- }catch(err){failResult(err.message);throw err}
+ }catch(err){if(start!=null)globalThis.Beta?.track(/취소|cancel/i.test(err.message)?'cancel':'error');failResult(err.message);throw err}
 }
 const destination=document.querySelector('#destination')
 if(destination){
@@ -99,11 +102,10 @@ async function storeMovie(movie,profile,progress){
 function showResult(root,msg){
  const q=s=>root.querySelector(s)
  if(msg.state==='working'){
-  if(!q('.sponsor')){
+  if(!q('progress')){
    root.innerHTML=`<section class="export-view"><div class="eyebrow"><i></i> STUDIO / EXPORT</div>
    <h1>매드무비 제작 중</h1><progress max="100"></progress>
    <b class="pct"></b><div class="rift"><small>RIFT TMI</small><p role="status"></p></div><p>제작이 끝날 때까지 편집기와 이 창을 열어 두세요.</p>
-   <aside class="sponsor"><small>AD SPACE / DEMO</small><h2>광고 문의를 받습니다</h2><p>제휴 배너 예시</p></aside>
    <button class="outline">취소</button></section>`
    q('button').onclick=()=>{if(destination)window.opener?.postMessage('studio-cancel',location.origin);else stopped=true}
   }
@@ -144,6 +146,8 @@ function showResult(root,msg){
  q('.movie').href=videoURL;q('.movie').download='mad-movie.'+m.ext
  q('.cover-file').href=coverURL;q('.cover-file').download='cover.jpg'
  const cloud=globalThis.madCloud
+ if(cloud&&m.job)Beta.feedback(root.querySelector('.export-view'),m)
+ q('.movie').addEventListener('click',()=>globalThis.Beta?.track('download'),{once:true})
  const profile=()=>cloud?cloud.api('me'):localRequest('me')
  const save=q('.save'),info=q('.notice')
  save.onclick=async()=>{
@@ -169,7 +173,7 @@ function showResult(root,msg){
    if(!config.enabled)throw Error()
    if(u&&u.id===m.owner)account=u
    recipient.textContent=account?.email||''
-   address.disabled=false;code.disabled=false;send.disabled=false;send.checked=!!account;guest.hidden=!!account;mail.textContent=''
+   address.disabled=false;code.disabled=false;send.disabled=false;send.checked=false;guest.hidden=!!account;mail.textContent=''
   }).catch(()=>{mail.textContent='이메일 발송 서비스가 아직 연결되지 않았어요.'})
  }
  address.oninput=()=>{challenge=null;otp.value='';otp.hidden=true;send.checked=!!address.value}
