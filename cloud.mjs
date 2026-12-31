@@ -105,7 +105,7 @@ async function save(expected,query,blob,poster,onProgress,signal){
   const u=check(await client.auth.getUser()).user
   const count=await table().select('id',{count:'exact',head:true}).eq('user_id',expected).eq('kind','edit')
   check(count)
-  if(count.count>=(profile(u).plan==='pro'?100:10))throw Error('Library limit reached / 보관함 저장 한도에 도달했어요.')
+  if(count.count>=(profile(u).plan==='pro'?30:10))throw Error('Library limit reached / 보관함 저장 한도에 도달했어요.')
  }
  const head=new Uint8Array(await blob.slice(0,12).arrayBuffer())
  const format=String.fromCharCode(...head.slice(4,8))==='ftyp'?'mp4':head[0]===26&&head[1]===69&&head[2]===223&&head[3]===163?'webm':null

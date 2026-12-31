@@ -47,8 +47,8 @@ const studioLabels={
  "남은 제작 횟수": "Generations remaining",
  "비교 항목": "Feature",
  "10개": "10 videos",
- "100개": "100 videos",
- "제한 없음": "Unlimited",
+ "30개": "30 videos",
+ "10회": "10 exports",
  "100회": "100 exports",
  "보관함 저장 한도": "Library limit",
  "제작 가능 횟수": "Exports",
@@ -59,7 +59,7 @@ const studioLabels={
  "횟수 소진 후 재선택": "Reselect after last export",
  "자동 갱신": "Auto-renewal",
  "체험 중 실제 결제": "Charged during demo",
- "제작 횟수를 모두 사용했어요. 요금제 변경에서 Pro를 다시 선택하거나 Basic으로 변경하세요.": "No exports left. Choose Pro again or switch to Basic in Change plan."
+ "제작 횟수를 모두 사용했어요. 요금제 변경에서 Pro를 선택하세요.": "No exports left. Choose Pro in Change plan."
 ,
  "편집기에서 먼저 확인": "Review in editor",
  "홈": "Home",
