@@ -96,10 +96,14 @@ globalThis.Beta=(()=>{
     '<p>한국 시간 기준 · 재방문은 기간 중 이틀 이상 방문한 브라우저 비율입니다. 다운로드는 결과 화면 클릭 기준이며 기간 경계에서 비율이 달라질 수 있습니다.</p>'+
     '<h2>유입 경로</h2><p>'+Object.entries(data.sources||{}).map(([k,v])=>esc(k)+' '+v).join('　·　')+'</p>'+
     '<div class="betaScroll"><table><thead><tr>'+['날짜','방문','첨부','시작','완료','다운로드','오류'].map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+(data.daily||[]).map(x=>'<tr>'+['d','visitors','files','starts','done','downloads','errors'].map(k=>'<td>'+esc(x[k])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+
-    '<p><a target="_blank" rel="noopener" href="https://supabase.com/dashboard/project/fctmimpvutcvzlnwzqtc">Supabase 사용량 ↗</a>　<a target="_blank" rel="noopener" href="https://vercel.com/chane5/lol_mmm/analytics">Vercel 트래픽 ↗</a></p><div><button class="outline" data-task="mail">내 계정으로 테스트 메일 보내기</button> <output role="status"></output></div>'+
+    '<p><a target="_blank" rel="noopener" href="https://supabase.com/dashboard/project/fctmimpvutcvzlnwzqtc">Supabase 사용량 ↗</a>　<a target="_blank" rel="noopener" href="https://vercel.com/chane5/lol_mmm/analytics">Vercel 트래픽 ↗</a></p><div><p id="mailConfig">발송 설정 확인 중</p><button class="outline" data-task="mail">내 계정으로 테스트 메일 보내기</button> <output role="status"></output></div>'+
     '<div class="sectionHead"><h2>문의 · 평가 · 신고</h2><button class="outline" data-task="toggle">'+(closed?'미처리 보기':'처리 완료 보기')+'</button></div><p>전체 기간 · '+(closed?'처리 완료':'미처리')+'</p>'+
     (inbox.map(i=>'<article class="betaBox"><b>'+esc(({post:'게시물 신고',comment:'댓글 신고',feedback:'회원 평가',guest_rating:'비회원 평가',support:'문의'})[i.kind])+' · '+new Date(i.at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+'</b><p>'+esc(i.contact||'')+' '+esc(i.topic||'')+' '+(i.stars?'★ '+Number(i.stars):'')+'</p><p>'+esc(i.note)+'</p>'+(i.subject?'<blockquote>'+esc(i.subject)+'</blockquote>':'')+(closed?'':'<button class="outline" data-task="resolve" data-ticket="'+esc(i.id)+'">처리 완료</button> '+(i.subject?'<button class="outline" data-task="remove" data-ticket="'+esc(i.id)+'">신고 대상 삭제</button>':''))+'</article>').join('')||'<p>접수 내역이 없습니다.</p>')+
     '<button class="outline" data-task="prev" '+(!offset?'disabled':'')+'>이전</button> <button class="outline" data-task="next" '+(inbox.length<30?'disabled':'')+'>다음</button>'
+    const config=el.querySelector('#mailConfig')
+    svc.delivery('diagnose',{},uid).then(({missing})=>{
+     config.textContent=missing.length?'설정 확인 필요 · '+missing.join(', '):'이메일 발송 설정 완료'
+    }).catch(()=>{config.textContent='발송 설정 조회 실패'})
     el.querySelector('select').onchange=e=>{days=+e.target.value;refresh()}
    }catch{if(version===request)el.textContent='관리자 전용입니다. 계정과 연결 상태를 확인해 주세요.'}
   }

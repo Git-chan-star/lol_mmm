@@ -50,6 +50,10 @@ const transport=opts=>{
 const mail=(...args)=>gmail(...args,transport)
 const config=()=>handler({method:'GET',headers:{}},{...response,setHeader(){}})
 assert.equal((await config()).enabled,true)
+process.env.GMAIL_APP_PASSWORD='abcd\u200befgh\u00a0ijkl mnop'
+assert.equal((await config()).enabled,true)
+process.env.GMAIL_APP_PASSWORD='short'
+assert.equal((await config()).enabled,false)
 delete process.env.GMAIL_APP_PASSWORD
 assert.equal((await config()).enabled,false)
 process.env.GMAIL_APP_PASSWORD='abcdefghijklmnop'
