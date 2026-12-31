@@ -1,5 +1,7 @@
 // Only static studio interface copy is eligible for translation.
 const studioLabels={
+ "이메일로 보내기":"Send by email",
+ "메일에서 받은 인증번호를 입력한 뒤 이메일로 보내기를 누르세요.":"Enter your verification code, then click Send by email.",
  "1차 체험 기간 · 2026.12.31 – 2027.01.27 (한국 시간)":"Initial beta · Dec 31, 2026 – Jan 27, 2027 (KST)",
  "비회원도 직접 첨부해 제작하고 다운로드할 수 있어요.":"Guests can upload footage, edit and download without an account.",
 
@@ -40,7 +42,7 @@ const studioLabels={
  "본인이 사용할 권리가 있는 영상과 음악만 이용하세요. 게시 전 채팅, 음성, 닉네임 등 타인의 개인정보를 확인하세요. 게시한 영상과 닉네임, 댓글은 다른 회원에게 표시됩니다. 괴롭힘, 도배, 불법 복제, 개인정보 노출은 금지하며 위반 게시물과 댓글은 삭제될 수 있습니다.": "Use only footage and music you have rights to use. Check chat, voices and names before sharing. Members see posted videos, nicknames and comments. Harassment, spam, infringement and privacy violations may result in removal.",
  "게시 취소 시 댓글과 반응은 삭제되고 보관함 영상은 유지됩니다. 이미 발급된 영상 및 썸네일 링크는 각각 최대 5분, 10분간 유효할 수 있습니다. 권리 침해는 게시물 신고 또는 문의로 알려주세요.": "Withdrawing a post removes comments and reactions but retains the library copy. Existing video and thumbnail links may work for up to 5 and 10 minutes respectively. Report infringements through Reports or Support.",
  "영상 분석과 편집은 브라우저에서 실행됩니다. Outplayed 폴더 권한과 처리 경로는 이 브라우저에 저장하며 연결을 해제할 수 있습니다. 계정 인증과 보관함을 위해 Supabase에서 이메일, 닉네임과 인증 정보를 관리하며 직접 저장한 영상과 썸네일은 삭제할 때까지 보관합니다.": "Editing runs in your browser. Outplayed folder permissions and processed paths are kept locally. Disconnect in settings. Supabase manages your email, nickname and authentication. Saved videos and thumbnails remain until deleted.",
- "이메일 수신을 선택하면 완성본을 임시 업로드하고 Resend로 24시간 링크를 보냅니다. 전송 기록과 파일은 26시간 이후 일일 정리 대상입니다. Riot Data Dragon에서 챔피언 정보를 불러오고 Wikimedia에서 선택한 공개 음원을 불러옵니다.": "Optional email delivery temporarily uploads the video. Resend sends a 24-hour link. Files and records become eligible for daily cleanup after 26 hours. Riot Data Dragon supplies champion information and Wikimedia supplies selected tracks.",
+ "이메일 수신을 선택하면 완성본을 임시 업로드하고 Gmail로 24시간 링크를 보냅니다. 전송 기록과 파일은 26시간 이후 일일 정리 대상입니다. Riot Data Dragon에서 챔피언 정보를 불러오고 Wikimedia에서 선택한 공개 음원을 불러옵니다.": "Optional email delivery temporarily uploads the video. Gmail sends a 24-hour link. Files and records become eligible for daily cleanup after 26 hours. Riot Data Dragon supplies champion information and Wikimedia supplies selected tracks.",
  "Vercel에서 접속 통계를 집계합니다. 별도 이용 통계에는 임의 브라우저 번호, 유입 분류, 작업 단계와 소요 시간만 기록합니다. 통계와 평가, 신고 및 문의는 90일 경과 후 정리 대상입니다. 문의 답변에 가입 이메일을 이용합니다. 계정 탈퇴, 열람, 정정 및 삭제 요청은 문의 및 건의에서 접수합니다.": "Vercel collects traffic statistics. Editing statistics use a random browser identifier, source category, step and duration. Statistics, ratings, reports and inquiries are eligible for cleanup after 90 days. Support may reply to your account email. Contact Support for account closure, access, correction or deletion."
 
 ,
@@ -239,7 +241,7 @@ const studioLabels={
  "로그아웃했어요.": "Signed out.",
  "Outplayed 폴더를 연결하면 이 브라우저에 폴더 접근 정보와 처리한 파일 경로를 기억합니다. 폴더 연결 화면에서 해제할 수 있어요. 원본 삭제를 명시적으로 선택할 때만 PC 파일을 지웁니다.": "This browser remembers the Outplayed folder and processed paths. Disconnect in folder settings. Only an explicit delete removes a recording.",
  "회원 인증과 닉네임 관리는 Supabase Auth를 사용합니다. 공용 PC에서는 사용 후 로그아웃해 주세요.": "We use Supabase Auth for accounts and nicknames. Sign out on shared devices.",
- "보관함에 저장하면 영상과 썸네일을 Supabase에 업로드해요. 이메일 전송을 선택하면 완성본을 임시로 업로드하고 Resend로 24시간 링크를 보내요. 보관함에서 삭제하면 클라우드 파일과 목록이 삭제됩니다. 다운로드한 파일은 유지됩니다.": "Library saves upload videos and covers to Supabase. Email delivery uploads a temporary copy and sends a 24-hour link via Resend. Removing a library item does not affect local downloads.",
+ "보관함에 저장하면 영상과 썸네일을 Supabase에 업로드해요. 이메일 전송을 선택하면 완성본을 임시로 업로드하고 Gmail로 24시간 링크를 보내요. 보관함에서 삭제하면 클라우드 파일과 목록이 삭제됩니다. 다운로드한 파일은 유지됩니다.": "Library saves upload videos and covers to Supabase. Email delivery uploads a temporary copy and sends a 24-hour link via Gmail. Removing a library item does not affect local downloads.",
  "챔피언 목록과 일러스트는 Riot Data Dragon에서 받습니다. 영상이나 닉네임은 Riot에 전송하지 않습니다.": "Champion names and art come from Riot Data Dragon. We do not send Riot your video or nickname.",
  "Vercel Web Analytics로 방문자 수와 페이지 조회수를 집계합니다. 이메일, 닉네임, 영상 파일은 방문 통계에 포함하지 않습니다.": "Vercel Web Analytics counts visits and page views without your email, nickname or files.",
  "이 PC의 서버에 이메일, 닉네임, 해시 처리한 비밀번호를 저장합니다. 로그인 쿠키의 유효기간은 7일입니다.": "The local server stores email, nickname and a password hash. Sessions last seven days.",

@@ -134,10 +134,11 @@ async function delivery(action,data,expected){
  return res.json()
 }
 async function sendMovie(blob,expected,guest){
- const ext=blob.type==='video/mp4'?'mp4':'webm'
+ const ext=blob.type.split(';')[0]==='video/mp4'?'mp4':'webm'
  const ticket=await delivery(expected?'member':'verify',{...guest,ext},expected)
- check(await client.storage.from('mad-delivery').uploadToSignedUrl(ticket.path,ticket.token,blob,{contentType:blob.type}),'이메일용 영상 업로드 실패')
- await delivery('send',{id:ticket.id})
+ check(await client.storage.from('mad-delivery').uploadToSignedUrl(ticket.path,ticket.token,blob,{contentType:'video/'+ext}),'이메일용 영상 업로드 실패')
+ try{await delivery('send',{id:ticket.id})}
+ catch(err){err.retryTicket=ticket.id;throw err}
 }
 async function board(expected,action,args={}){
  await session(expected)
