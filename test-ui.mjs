@@ -4,12 +4,16 @@ import vm from 'node:vm'
 const nodes=new Map()
 const document={querySelector(k){if(!nodes.has(k))nodes.set(k,{innerHTML:'',dataset:{},classList:{add(){},remove(){}},showModal(){},addEventListener(){},close(){},value:'90'});return nodes.get(k)},querySelectorAll(){return []},addEventListener(){}}
 const env=vm.createContext({document,console,window:{scrollTo(){}},location:{hash:'',protocol:'file:'},clearTimeout(){},setTimeout(){},clearInterval(){},setInterval(){},assert})
-for(const file of ['icons','highlights','media','render','outplayed','app'])vm.runInContext(readFileSync('public/'+file+'.js','utf8'),env,{filename:file})
+for(const file of ['icons','highlights','media','render','outplayed','posts','app'])vm.runInContext(readFileSync('public/'+file+'.js','utf8'),env,{filename:file})
 await vm.runInContext(`(async()=>{
 assert.doesNotMatch(main.innerHTML,/CINEMATIC|GLITCH|data-op="compare"/)
 assert.match(main.innerHTML,/Outplayed 다운로드/)
 assert.match(main.innerHTML,/download.overwolf.com/)
 assert.match(main.innerHTML,/out-settings/)
+posts()
+assert.match($('#feed').innerHTML,/회원 전용 게시물/)
+assert.doesNotMatch($('#feed').innerHTML,/게시물 작성/)
+home()
 await op('out-settings',{dataset:{}})
 assert.match(modal.innerHTML,/current-password/);pending=null;user={id:1,plan:'basic',name:'Test'};await op('out-settings',{dataset:{}});assert.match(modal.innerHTML,/Full Match/)
 await op('recorder',{dataset:{}})
