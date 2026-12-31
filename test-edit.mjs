@@ -105,3 +105,39 @@ console.log('PASS: top N, disadvantage, separate survival horizon, timeline, 24 
  }
  assert.equal(drawn,330)
 }
+
+{
+ const {chapters,syncMusic}=require('./public/timeline.js')
+ assert.deepEqual(chapters('0:00 First\n03:20 - Next\n1:00:00'),[
+  {start:0,end:200,name:'First'},{start:200,end:3600,name:'Next'},{start:3600,name:'Track 3'}])
+ assert.throws(()=>chapters('01:00 A\n00:05 B'))
+ const pcm=new Float32Array(48000*4)
+ pcm.fill(.9,96000,97000)
+ const music={sampleRate:48000,getChannelData:()=>pcm}
+ syncMusic(plan([Object.assign([0,3],{hit:1})],true),music)
+ assert.ok(music.offsetSamples>30000&&music.offsetSamples<46000)
+}
+
+const {mixes}=require('./public/timeline.js')
+assert.deepEqual(mixes.map(m=>m.length),[17,30])
+for(const mix of mixes)mix.forEach((p,i)=>assert.ok(p.start<p.end&&(!i||mix[i-1].end<=p.start)))
+
+{
+ const pixels=new Uint8ClampedArray(144*48*4)
+ const meter={drawImage(){},getImageData:()=>({data:pixels})}
+ const {castInset}=runInNewContext(readFileSync(new URL('./public/render.js',import.meta.url),'utf8')+'\n;({castInset})',{canvas:()=>({getContext:()=>meter})})
+ let shown=0
+ const frame={width:1920,height:1080},ctx={canvas:frame,save(){},restore(){},drawImage(){shown++}}
+ const edit={scene:{}}
+ const sample=t=>castInset(ctx,frame,edit,t,t-1)
+ sample(0)
+ for(let x=25;x<90;x++)pixels.set([10,188,195,255],(144*20+x)*4)
+ sample(.1)
+ assert.equal(shown,0)
+ sample(.14)
+ assert.equal(shown,1)
+ pixels.fill(0)
+ sample(.6)
+ assert.equal(shown,1)
+}
+console.log('PASS: 47 mix ranges, transient alignment and cast meter gating')
