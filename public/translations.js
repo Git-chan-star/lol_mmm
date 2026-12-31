@@ -1,5 +1,7 @@
 // Only static studio interface copy is eligible for translation.
 const studioLabels={
+ "1차 체험 기간 · 2026.12.31 – 2027.01.27 (한국 시간)":"Initial beta · Dec 31, 2026 – Jan 27, 2027 (KST)",
+ "비회원도 직접 첨부해 제작하고 다운로드할 수 있어요.":"Guests can upload footage, edit and download without an account.",
 
  "Basic · 무료 베타": "Basic · Free beta",
  "회원당 제작 10회 · 매드무비 보관 10개": "10 exports and 10 saved movies per member",

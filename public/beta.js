@@ -13,6 +13,14 @@ globalThis.Beta=(()=>{
   }catch{}
   return id
  }
+ function guestId(){
+  // Keep rating limits independent of the optional visitor analytics identifier.
+  try{
+   let key=sessionStorage.getItem('beta-rating')
+   if(!key){key=crypto.randomUUID();sessionStorage.setItem('beta-rating',key)}
+   return key
+  }catch{return crypto.randomUUID()}
+ }
  function track(kind,seconds){
   if(!svc||navigator.globalPrivacyControl)return
   try{
@@ -22,7 +30,7 @@ globalThis.Beta=(()=>{
    svc.beta('metric',{id:visitor(),kind,src,seconds}).catch(()=>{})
   }catch{}
  }
- if(!document.querySelector('#destination'))track('visit')
+ if(!document.querySelector('#destination')&&location.hash!=='#admin')track('visit')
  function feedback(root,m){
   const el=document.createElement('form')
   el.className='betaBox rating'
@@ -33,7 +41,7 @@ globalThis.Beta=(()=>{
    e.preventDefault()
    const b=el.querySelector('button');b.disabled=true
    try{
-    await svc.beta(m.owner?'feedback':'guest_rating',{...Object.fromEntries(new FormData(el)),id:m.job,visitor:m.owner?undefined:visitor()},m.owner)
+    await svc.beta(m.owner?'feedback':'guest_rating',{...Object.fromEntries(new FormData(el)),id:m.job,visitor:m.owner?undefined:guestId()},m.owner)
     el.textContent=tr('소중한 의견 감사합니다.','Thanks for your feedback.')
    }catch(err){el.querySelector('output').textContent=err.message;b.disabled=false}
   }
@@ -53,7 +61,7 @@ globalThis.Beta=(()=>{
   }
  }
  function terms(full=false){
-  const content='<div class="pad legal"><h2>이용약관 및 개인정보 안내</h2><p>2026.12.31 · Mad Movie Maker BETA</p>'+
+  const content='<div class="pad legal"><h2>이용약관 및 개인정보 안내</h2><p>2026.12.31 · Mad Movie Maker BETA</p><p>1차 체험 기간 · 2026.12.31 – 2027.01.27 (한국 시간)</p>'+
   '<h3>무료 베타</h3><p>비회원도 직접 영상을 선택해 제작하고 다운로드할 수 있어요. 회원은 계정당 제작 10회, 매드무비 보관 10개까지 무료입니다. 자동 결제는 없으며 베타 기간에 기능과 한도가 달라질 수 있습니다. 완성본은 별도로 백업하세요.</p>'+
   '<h3>콘텐츠와 커뮤니티</h3><p>본인이 사용할 권리가 있는 영상과 음악만 이용하세요. 게시 전 채팅, 음성, 닉네임 등 타인의 개인정보를 확인하세요. 게시한 영상과 닉네임, 댓글은 다른 회원에게 표시됩니다. 괴롭힘, 도배, 불법 복제, 개인정보 노출은 금지하며 위반 게시물과 댓글은 삭제될 수 있습니다.</p>'+
   '<p>게시 취소 시 댓글과 반응은 삭제되고 보관함 영상은 유지됩니다. 이미 발급된 영상 및 썸네일 링크는 각각 최대 5분, 10분간 유효할 수 있습니다. 권리 침해는 게시물 신고 또는 문의로 알려주세요.</p>'+
@@ -73,7 +81,7 @@ globalThis.Beta=(()=>{
   main.innerHTML='<section class="wrap page"><div id="ops" translate="no"></div></section>'
   const el=$('#ops')
   if(!svc||!uid){el.innerHTML=btn('login','로그인');return}
-  let offset=0,days=7,closed=false,version=0
+  let offset=0,days=28,closed=false,version=0
   const rate=(n,d)=>d?(100*(n||0)/d).toFixed(1)+'%':'—'
   async function refresh(){
    const request=++version
@@ -108,6 +116,10 @@ globalThis.Beta=(()=>{
    }
    refresh()
   }
+  const off=svc.watchSession(current=>{
+   if(!el.isConnected||current!==uid){version++;el.replaceChildren();off()}
+  })
+  window.addEventListener('hashchange',off,{once:true})
   await refresh()
  }
  return {dashboard,contact,feedback,terms,track}

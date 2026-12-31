@@ -161,7 +161,11 @@ async function beta(action,payload={},uid){
  if(error)throw Error(error.message==='slow down'?'잠시 후 다시 시도해 주세요.':error.code==='23505'?'이미 평가한 영상입니다.':'요청을 처리하지 못했어요. 로그인과 입력 내용을 확인해 주세요.')
  return data
 }
-globalThis.madCloud={beta,board,sharedURL,api,save,url,limit,delivery,sendMovie}
+function watchSession(fn){
+ const {data:{subscription}}=client.auth.onAuthStateChange((_,s)=>queueMicrotask(()=>fn(s?.user?.id)))
+ return ()=>subscription.unsubscribe()
+}
+globalThis.madCloud={watchSession,beta,board,sharedURL,api,save,url,limit,delivery,sendMovie}
 
 // Supabase confirmation links may contain credentials in the query or fragment.
 function allowAnalytics(){try{return !navigator.globalPrivacyControl&&!localStorage.getItem('mmm-no-stats')}catch{return false}}

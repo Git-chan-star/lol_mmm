@@ -5,7 +5,7 @@ function icon(k,s=19){return '<svg aria-hidden="true" viewBox="0 0 24 24" width=
 const btn=(op,name,ic='',cls='outline',extra='')=>`<button class="${cls}" data-op="${op}" ${extra}>${ic?icon(ic):''}${name}</button>`
 const closeBtn=btn('close','','X','circle close','aria-label="닫기"')
 function plans(){
- return '<div class="betaBox"><b>Basic · 무료 베타</b><p>회원당 제작 10회 · 매드무비 보관 10개</p><p>자동 편집과 Outplayed 연동 포함 · Pro 출시 예정</p><input type="hidden" name="plan" value="basic"></div>'
+ return '<div class="betaBox"><b>Basic · 무료 베타</b><p>1차 체험 기간 · 2026.12.31 – 2027.01.27 (한국 시간)</p><p>비회원도 직접 첨부해 제작하고 다운로드할 수 있어요.</p><p>회원당 제작 10회 · 매드무비 보관 10개</p><p>자동 편집과 Outplayed 연동 포함 · Pro 출시 예정</p><input type="hidden" name="plan" value="basic"></div>'
 }
 let user=null,videos=[],file=null,objectURL='',page='home',rendered=null,pending=null,busy=false,tm
 const clock=n=>[Math.floor(n/60),Math.floor(n%60)].map(x=>String(x).padStart(2,'0')).join(':')
