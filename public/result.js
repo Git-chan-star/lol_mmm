@@ -28,8 +28,8 @@ function failResult(reason){updateResult({state:'failed',reason})}
 async function exportMovie(started=false){
  if(!started)beginResult()
  try{
-  const owner=user?.id,job=user?.plan==='pro'?crypto.randomUUID():null
-  const exhausted='제작 횟수를 모두 사용했어요. 요금제 변경에서 Pro를 다시 선택하거나 Basic으로 변경하세요.'
+  const owner=user?.id,job=owner?crypto.randomUUID():null
+  const exhausted='제작 횟수를 모두 사용했어요. 요금제 변경에서 Pro를 선택하세요.'
   if(job&&await api('pack','POST',{})<1)throw Error(exhausted)
   if(owner!==user?.id)throw Error('로그인 상태가 변경됐어요. 새로고침 후 다시 시도해 주세요.')
   const movie=await renderMovie()

@@ -17,6 +17,8 @@ db.exec('CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQ
 'CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,uid INTEGER REFERENCES users ON DELETE CASCADE,expires INTEGER);'+
 'CREATE TABLE IF NOT EXISTS videos(id TEXT PRIMARY KEY,uid INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,title TEXT NOT NULL,champ TEXT,style TEXT,kind TEXT,seconds REAL,size INTEGER,format TEXT,created INTEGER,poster BLOB);'+
 'CREATE INDEX IF NOT EXISTS library_idx ON videos(uid,created DESC)')
+if(!db.prepare('PRAGMA table_info(users)').all().some(c=>c.name==='basic_left'))
+ db.exec("ALTER TABLE users ADD COLUMN basic_left INTEGER NOT NULL DEFAULT 10")
 if(!db.prepare('PRAGMA table_info(users)').all().some(c=>c.name==='plan'))
  db.exec("ALTER TABLE users ADD COLUMN plan TEXT NOT NULL DEFAULT 'basic' CHECK(plan IN ('basic','pro'))")
 if(!db.prepare('PRAGMA table_info(users)').all().some(c=>c.name==='remaining'))
@@ -133,10 +135,10 @@ async function route(req,res){
  const uid=user.id
  if(p==='/api/pack'&&method==='POST'){
   const {job,renew}=await json(req)
-  const {plan,remaining}=get('SELECT plan,remaining FROM users WHERE id=?',uid)
-  if(plan!=='pro')bad('Pro required',403)
+  const row=get('SELECT plan,remaining,basic_left FROM users WHERE id=?',uid)
+  const pro=row.plan==='pro',remaining=pro?row.remaining:row.basic_left
   if(!job){
-   if(renew===true&&!remaining){run('UPDATE users SET remaining=100 WHERE id=?',uid);return send(100)}
+   if(pro&&renew===true&&!remaining){run('UPDATE users SET remaining=100 WHERE id=?',uid);return send(100)}
    return send(remaining)
   }
   if(typeof job!=='string'||!/^[a-f0-9-]{36}$/i.test(job))bad('Invalid job')
@@ -145,7 +147,7 @@ async function route(req,res){
   db.exec('BEGIN IMMEDIATE')
   try{
    run('INSERT INTO receipts VALUES(?,?)',uid,job)
-   run('UPDATE users SET remaining=remaining-1 WHERE id=?',uid)
+   run(pro?'UPDATE users SET remaining=remaining-1 WHERE id=?':'UPDATE users SET basic_left=basic_left-1 WHERE id=?',uid)
    db.exec('COMMIT')
   }catch(e){db.exec('ROLLBACK');throw e}
   return send(remaining-1)
@@ -168,7 +170,7 @@ async function route(req,res){
    const format=header.subarray(4,8).toString()==='ftyp'?'mp4':header.subarray(0,4).toString('hex')==='1a45dfa3'?'webm':''
    if(!format||bytes!==length)bad('정상적인 MP4 또는 WebM 영상을 등록해 주세요.')
    if(url.searchParams.get('kind')==='edit'){
-    const max=get('SELECT plan FROM users WHERE id=?',uid).plan==='pro'?100:10
+    const max=get('SELECT plan FROM users WHERE id=?',uid).plan==='pro'?30:10
     if(get("SELECT count(*) AS n FROM videos WHERE uid=? AND kind='edit'",uid).n>=max)
      bad('Library limit reached / 보관함 저장 한도에 도달했어요.',409)
    }

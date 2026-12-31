@@ -6,8 +6,8 @@ const btn=(op,name,ic='',cls='outline',extra='')=>`<button class="${cls}" data-o
 const closeBtn=btn('close','','X','circle close','aria-label="닫기"')
 function plans(plan='basic'){
  const rows=[
-  ["보관함 저장 한도","10개","100개"],
-  ["제작 가능 횟수","제한 없음","100회"],
+  ["보관함 저장 한도","10개","30개"],
+  ["제작 가능 횟수","10회","100회"],
   ["자동 편집",true,true],
   ["Outplayed 연동",true,true],
   ["요금제 변경 시 영상 유지",true,true],
@@ -150,7 +150,7 @@ async function library(){
  videos=rows
  const usage=document.createElement('div')
  usage.className='usage row'
- usage.innerHTML='<b>'+ (user.plan==='pro'?'Pro':'Basic')+' · '+rows.filter(v=>v.kind==='edit').length+' / '+(user.plan==='pro'?100:10)+'</b>'+btn('plan','요금제 변경','','subtle')
+ usage.innerHTML='<b>'+ (user.plan==='pro'?'Pro':'Basic')+' · '+rows.filter(v=>v.kind==='edit').length+' / '+(user.plan==='pro'?30:10)+'</b>'+btn('plan','요금제 변경','','subtle')
  body.before(usage)
  if(!videos.length){body.innerHTML=empty('FolderOpen','아직 저장된 영상이 없어요','첫 플레이 영상을 불러와 매드무비를 만들어 보세요.',btn('make','영상 불러오기','Upload','primary'));return}
  body.innerHTML='<div class="sectionHead filters"><div class="row">'+['전체','매드무비','원본'].map((t,i)=>btn('filter',t,'',i?'pill':'pill active','data-i="'+i+'"')).join('')+'</div><input type="search" id="search" placeholder="제목, 챔피언 검색" aria-label="영상 검색"></div><div class="list"></div>'
@@ -176,8 +176,8 @@ async function op(a,b){
  case 'login':case 'signup':auth(a==='signup');break
  case 'eye':{let e=$('.password input');e.type=e.type==='text'?'password':'text';b.innerHTML=icon(e.type==='text'?'EyeOff':'Eye');break}
  case 'profile':{
- const left=user.plan==='pro'?await api('pack','POST',{}):null
- dialog(`<div class="pad"><h2 translate="no">${esc(user.name)}</h2><p>${esc(user.email)}</p><p><b>${user.plan==='pro'?'Pro · 100':'Basic · 10'}</b> <span>매드무비</span></p>${left==null?'':'<p><span>남은 제작 횟수</span> · '+left+' / 100</p>'}${btn('plan','요금제 변경','','primary wide')}${btn('logout','로그아웃','LogOut','outline wide')}</div>`);break
+ const left=await api('pack','POST',{}).catch(()=>null)
+ dialog(`<div class="pad"><h2 translate="no">${esc(user.name)}</h2><p>${esc(user.email)}</p><p><b>${user.plan==='pro'?'Pro · 30':'Basic · 10'}</b> <span>보관함 저장 한도</span></p>${left==null?'':'<p><span>남은 제작 횟수</span> · '+left+' / '+(user.plan==='pro'?100:10)+'</p>'}${btn('plan','요금제 변경','','primary wide')}${btn('logout','로그아웃','LogOut','outline wide')}</div>`);break
  }
  case 'plan':
   dialog('<div class="pad"><h2>요금제 변경</h2>'+plans(user.plan)+btn('applyPlan','변경하기','','primary wide')+'</div>');break
