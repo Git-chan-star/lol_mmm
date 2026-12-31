@@ -66,7 +66,7 @@ globalThis.Beta=(()=>{
   '<h3>콘텐츠와 커뮤니티</h3><p>본인이 사용할 권리가 있는 영상과 음악만 이용하세요. 게시 전 채팅, 음성, 닉네임 등 타인의 개인정보를 확인하세요. 게시한 영상과 닉네임, 댓글은 다른 회원에게 표시됩니다. 괴롭힘, 도배, 불법 복제, 개인정보 노출은 금지하며 위반 게시물과 댓글은 삭제될 수 있습니다.</p>'+
   '<p>게시 취소 시 댓글과 반응은 삭제되고 보관함 영상은 유지됩니다. 이미 발급된 영상 및 썸네일 링크는 각각 최대 5분, 10분간 유효할 수 있습니다. 권리 침해는 게시물 신고 또는 문의로 알려주세요.</p>'+
   '<h3>개인정보 처리</h3><p>영상 분석과 편집은 브라우저에서 실행됩니다. Outplayed 폴더 권한과 처리 경로는 이 브라우저에 저장하며 연결을 해제할 수 있습니다. 계정 인증과 보관함을 위해 Supabase에서 이메일, 닉네임과 인증 정보를 관리하며 직접 저장한 영상과 썸네일은 삭제할 때까지 보관합니다.</p>'+
-  '<p>이메일 수신을 선택하면 완성본을 임시 업로드하고 Resend로 24시간 링크를 보냅니다. 전송 기록과 파일은 26시간 이후 일일 정리 대상입니다. Riot Data Dragon에서 챔피언 정보를 불러오고 Wikimedia에서 선택한 공개 음원을 불러옵니다.</p>'+
+  '<p>이메일 수신을 선택하면 완성본을 임시 업로드하고 Gmail로 24시간 링크를 보냅니다. 전송 기록과 파일은 26시간 이후 일일 정리 대상입니다. Riot Data Dragon에서 챔피언 정보를 불러오고 Wikimedia에서 선택한 공개 음원을 불러옵니다.</p>'+
   '<p>Vercel에서 접속 통계를 집계합니다. 별도 이용 통계에는 임의 브라우저 번호, 유입 분류, 작업 단계와 소요 시간만 기록합니다. 통계와 평가, 신고 및 문의는 90일 경과 후 정리 대상입니다. 문의 답변에 가입 이메일을 이용합니다. 계정 탈퇴, 열람, 정정 및 삭제 요청은 문의 및 건의에서 접수합니다.</p>'+
   '<label><input type="checkbox" id="optOut"> <span>이 브라우저의 제작·방문 통계 수집 거부</span></label><p><a href="https://www.riotgames.com/en/legal" target="_blank" rel="noopener">Riot Games</a> · <a href="https://commons.wikimedia.org/wiki/File:Frank_Nora_-_Trance_D_Base_Dance.ogg">Trance D Base Dance · CC0</a> · <a href="https://commons.wikimedia.org/wiki/File:Statusq_-_3_am_West_End.opus">3 am West End · CC0</a></p>'+btn('support','문의 및 건의')+'</div>'
   if(full)main.innerHTML='<section class="wrap page">'+content+'</section>'
@@ -96,7 +96,7 @@ globalThis.Beta=(()=>{
     '<p>한국 시간 기준 · 재방문은 기간 중 이틀 이상 방문한 브라우저 비율입니다. 다운로드는 결과 화면 클릭 기준이며 기간 경계에서 비율이 달라질 수 있습니다.</p>'+
     '<h2>유입 경로</h2><p>'+Object.entries(data.sources||{}).map(([k,v])=>esc(k)+' '+v).join('　·　')+'</p>'+
     '<div class="betaScroll"><table><thead><tr>'+['날짜','방문','첨부','시작','완료','다운로드','오류'].map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+(data.daily||[]).map(x=>'<tr>'+['d','visitors','files','starts','done','downloads','errors'].map(k=>'<td>'+esc(x[k])+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+
-    '<p><a target="_blank" rel="noopener" href="https://supabase.com/dashboard/project/fctmimpvutcvzlnwzqtc">Supabase 사용량 ↗</a>　<a target="_blank" rel="noopener" href="https://vercel.com/chane5/lol_mmm/analytics">Vercel 트래픽 ↗</a></p>'+
+    '<p><a target="_blank" rel="noopener" href="https://supabase.com/dashboard/project/fctmimpvutcvzlnwzqtc">Supabase 사용량 ↗</a>　<a target="_blank" rel="noopener" href="https://vercel.com/chane5/lol_mmm/analytics">Vercel 트래픽 ↗</a></p><div><button class="outline" data-task="mail">내 계정으로 테스트 메일 보내기</button> <output role="status"></output></div>'+
     '<div class="sectionHead"><h2>문의 · 평가 · 신고</h2><button class="outline" data-task="toggle">'+(closed?'미처리 보기':'처리 완료 보기')+'</button></div><p>전체 기간 · '+(closed?'처리 완료':'미처리')+'</p>'+
     (inbox.map(i=>'<article class="betaBox"><b>'+esc(({post:'게시물 신고',comment:'댓글 신고',feedback:'회원 평가',guest_rating:'비회원 평가',support:'문의'})[i.kind])+' · '+new Date(i.at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+'</b><p>'+esc(i.contact||'')+' '+esc(i.topic||'')+' '+(i.stars?'★ '+Number(i.stars):'')+'</p><p>'+esc(i.note)+'</p>'+(i.subject?'<blockquote>'+esc(i.subject)+'</blockquote>':'')+(closed?'':'<button class="outline" data-task="resolve" data-ticket="'+esc(i.id)+'">처리 완료</button> '+(i.subject?'<button class="outline" data-task="remove" data-ticket="'+esc(i.id)+'">신고 대상 삭제</button>':''))+'</article>').join('')||'<p>접수 내역이 없습니다.</p>')+
     '<button class="outline" data-task="prev" '+(!offset?'disabled':'')+'>이전</button> <button class="outline" data-task="next" '+(inbox.length<30?'disabled':'')+'>다음</button>'
@@ -106,6 +106,14 @@ globalThis.Beta=(()=>{
   el.onclick=async e=>{
    const b=e.target.closest('[data-task]');if(!b)return
    const action=b.dataset.task
+   if(action==='mail'){
+    b.disabled=true
+    const out=b.nextElementSibling
+    out.textContent='발송 중'
+    try{await svc.delivery('test',{},uid);out.textContent='발송 요청을 Gmail에서 수락했습니다.'}
+    catch(err){b.disabled=false;out.textContent=err.message}
+    return
+   }
    if(action==='toggle'){closed=!closed;offset=0}
    else if(action==='next')offset+=30
    else if(action==='prev')offset=Math.max(0,offset-30)

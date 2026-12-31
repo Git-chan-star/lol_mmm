@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {serve} from './api/delivery.mjs'
+import handler,{serve,gmail} from './api/delivery.mjs'
 // No live credentials, storage or outbound network.
 process.env.SUPABASE_SERVICE_ROLE_KEY='local-fixture'
 process.env.CRON_SECRET='local-cron'
@@ -40,12 +40,21 @@ const db={
   }
  }
 }
-const request=(body,authorization)=>serve({method:'POST',headers:{authorization,'content-type':'application/json','x-studio':'1'},body},response,db)
+process.env.GMAIL_USER='fixture@gmail.com'
+process.env.GMAIL_APP_PASSWORD='abcd efgh ijkl mnop'
+const transport=opts=>{
+ assert.equal(opts.secure,true)
+ assert.equal(opts.auth.pass.length,16)
+ return {async sendMail(m){sent.push({...m,to:m.to.map(x=>x.address)});return {accepted:m.to}},close(){}}
+}
+const mail=(...args)=>gmail(...args,transport)
+const config=()=>handler({method:'GET',headers:{}},{...response,setHeader(){}})
+assert.equal((await config()).enabled,true)
+delete process.env.GMAIL_APP_PASSWORD
+assert.equal((await config()).enabled,false)
+process.env.GMAIL_APP_PASSWORD='abcdefghijklmnop'
+const request=(body,authorization)=>serve({method:'POST',headers:{authorization,'content-type':'application/json','x-studio':'1'},body},response,db,mail)
 globalThis.fetch=async(url,opts)=>{
- if(url==='https://api.resend.com/emails'){
-  sent.push(JSON.parse(opts.body))
-  return {ok:true}
- }
  assert.match(url,/^https:\/\/example\.invalid\//)
  assert.equal(opts.headers.Range,'bytes=0-11')
  return new Response(Buffer.from('0000ftypisom'),{status:206})
@@ -74,4 +83,10 @@ tickets.get(id).created='2000-01-01T00:00:00.000Z'
 await serve({method:'GET',headers:{authorization:'Bearer local-cron'}},response,db)
 assert.deepEqual(removed,[guest.path])
 assert.equal(tickets.size,1)
+slots.clear()
+await assert.rejects(request({action:'test'}),{status:401})
+await request({action:'test',email},'Bearer valid')
+assert.deepEqual(sent.at(-1).to,['member@example.invalid'])
+assert.doesNotMatch(sent.at(-1).text,/https:/)
+await assert.rejects(gmail(email,'test','test','test',()=>({sendMail:async()=>({accepted:[]}),close(){}})),{status:502})
 console.log('PASS: mocked delivery, rate limit, guest OTP, member identity, single use, cleanup')

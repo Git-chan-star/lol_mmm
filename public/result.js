@@ -140,7 +140,7 @@ function showResult(root,msg){
  <div class="guest" hidden><input type="email" placeholder="name@example.com" aria-label="Email" maxlength="254">
  <button class="outline code">인증번호 받기</button>
  <input type="text" inputmode="numeric" maxlength="6" placeholder="인증번호 6자리" autocomplete="one-time-code" hidden></div>
- <p class="mail-status notice" role="status"></p></div></section>`
+ <button type="button" disabled class="outline emailOnly">이메일로 보내기</button><p class="mail-status notice" role="status"></p></div></section>`
  q('video').poster=coverURL;q('video').src=videoURL
  q('.meta').textContent=[m.title,m.skin,m.ext.toUpperCase(),m.seconds.toFixed(1)+'s',(m.blob.size/1e6).toFixed(1)+' MB'].filter(Boolean).join('   /   ')
  q('.movie').href=videoURL;q('.movie').download='mad-movie.'+m.ext
@@ -164,37 +164,44 @@ function showResult(root,msg){
  if(cloud&&m.blob.size>cloud.limit){save.disabled=true;info.textContent='50MB 초과 · PC 다운로드만 가능해요.'}
  const send=q('.send'),guest=q('.guest'),mail=q('.mail-status'),address=q('[type=email]'),otp=q('[type=text]'),code=q('.code')
  const delivery=q('.delivery'),download=q('.movie'),recipient=q('.delivery b')
- let account=null,sending=false,done=false,challenge
+ const emailOnly=q('.emailOnly')
+ let account=null,sending=false,done=false,challenge,retryTicket
  if(cloud&&m.blob.size<=cloud.limit){
   delivery.hidden=false
   send.disabled=true;guest.hidden=!!m.owner;address.disabled=true;code.disabled=true
   mail.textContent='이메일 전송 설정 확인 중'
   Promise.all([profile(),fetch('/api/delivery',{signal:AbortSignal.timeout(6000)}).then(r=>r.json())]).then(([u,config])=>{
    if(!config.enabled)throw Error()
+   if(m.owner&&u?.id!==m.owner){mail.textContent='계정이 변경됐어요. 원래 계정으로 로그인하세요.';return}
    if(u&&u.id===m.owner)account=u
+   emailOnly.disabled=false
    recipient.textContent=account?.email||''
    address.disabled=false;code.disabled=false;send.disabled=false;send.checked=false;guest.hidden=!!account;mail.textContent=''
   }).catch(()=>{mail.textContent='이메일 발송 서비스가 아직 연결되지 않았어요.'})
  }
- address.oninput=()=>{challenge=null;otp.value='';otp.hidden=true;send.checked=!!address.value}
+ address.oninput=()=>{retryTicket=null;challenge=null;otp.value='';otp.hidden=true;send.checked=!!address.value}
  code.onclick=async()=>{
   address.required=true
   if(!address.reportValidity())return
-  code.disabled=true;address.disabled=true
+  code.disabled=true;address.disabled=true;retryTicket=null;challenge=null;otp.value='';emailOnly.disabled=true
   try{
    challenge=await cloud.delivery('code',{email:address.value.trim()})
    otp.hidden=false;send.checked=true;otp.focus()
-   mail.textContent='메일의 인증번호를 입력한 뒤 영상 다운로드를 누르세요.'
-  }catch(e){mail.textContent=e.message}finally{code.disabled=false;address.disabled=false}
+   mail.textContent='메일에서 받은 인증번호를 입력한 뒤 이메일로 보내기를 누르세요.'
+  }catch(e){mail.textContent=e.message}finally{emailOnly.disabled=false;code.disabled=false;address.disabled=false}
  }
- download.onclick=async()=>{
-  if(!send.checked||send.disabled||sending||done)return
+ download.onclick=()=>{if(send.checked)sendLink()}
+ emailOnly.onclick=sendLink
+ async function sendLink(){
+  if(send.disabled||sending||done||emailOnly.disabled)return
   if(!account&&(!challenge||!/^\d{6}$/.test(otp.value))){mail.textContent='이메일을 인증하고 다시 눌러 주세요. PC 다운로드는 계속돼요.';return}
-  sending=true;mail.textContent='이메일 전송 중 · 창을 열어 두세요.'
+  sending=true;send.disabled=emailOnly.disabled=address.disabled=code.disabled=otp.disabled=true;mail.textContent='이메일 전송 중 · 창을 열어 두세요.'
   try{
-   await cloud.sendMovie(m.blob,account?.id,{email:address.value.trim(),code:otp.value,id:challenge?.id})
+   if(retryTicket)await cloud.delivery('send',{id:retryTicket})
+   else await cloud.sendMovie(m.blob,account?.id,{email:address.value.trim(),code:otp.value,id:challenge?.id})
    done=true;mail.textContent='다운로드 링크를 메일로 보냈어요.'
-  }catch(err){mail.textContent=err.message}finally{sending=false}
+  }catch(err){retryTicket=err.retryTicket||retryTicket;mail.textContent=err.message}
+  finally{sending=false;send.disabled=emailOnly.disabled=address.disabled=code.disabled=otp.disabled=done}
  }
  if(!destination)root.scrollIntoView({block:'start'})
 }
