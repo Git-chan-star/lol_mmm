@@ -23,6 +23,9 @@ create table mad_social.comments(
  created timestamptz not null default now()
 );
 create index post_comments on mad_social.comments(post,created);
+alter table mad_social.posts enable row level security;
+alter table mad_social.comments enable row level security;
+alter table mad_social.reactions enable row level security;
 revoke all on all tables in schema mad_social from public,anon,authenticated;
 
 create function public.shared_movie(path text) returns boolean language sql stable security definer set search_path='' as $$
