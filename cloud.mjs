@@ -143,7 +143,22 @@ async function sendMovie(blob,expected,guest){
  check(await client.storage.from('mad-delivery').uploadToSignedUrl(ticket.path,ticket.token,blob,{contentType:blob.type}),'이메일용 영상 업로드 실패')
  await delivery('send',{id:ticket.id})
 }
-globalThis.madCloud={api,save,url,limit,delivery,sendMovie}
+async function board(expected,action,args={}){
+ await session(expected)
+ const res=await client.rpc('movie_board',{action,...args})
+ const rows=check(res,res.error?.code==='23505'?'이미 게시한 영상이에요.':'게시물을 처리하지 못했어요. 다시 시도해 주세요.')
+ if(action==='feed'&&rows.length){
+  const covers=await files.createSignedUrls(rows.map(p=>p.base+'.jpg'),600)
+  const byPath=new Map((covers.data||[]).map(o=>[o.path,o.signedUrl]))
+  for(const p of rows)p.poster=byPath.get(p.base+'.jpg')
+ }
+ return rows
+}
+async function sharedURL(expected,p){
+ await session(expected)
+ return check(await files.createSignedUrl(p.base+'.'+p.format,300),'영상을 열 수 없어요.').signedUrl
+}
+globalThis.madCloud={board,sharedURL,api,save,url,limit,delivery,sendMovie}
 
 // Supabase confirmation links may contain credentials in the query or fragment.
 if(__VERCEL_ANALYTICS__)inject({

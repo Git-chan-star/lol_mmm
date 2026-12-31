@@ -57,3 +57,23 @@
 .plans label,.sponsor{box-shadow:var(--surface-shadow)}
 .sponsor:after{background:repeating-linear-gradient(90deg,#ffffff12 0 2px,transparent 2px 8px)}
 .sponsor small,.rift small{font-family:var(--face);letter-spacing:.14em}
+
+.board .sectionHead,.postDetail .sectionHead{gap:12px;flex-wrap:wrap}
+.board select{width:auto}
+.board article,.publish label{min-width:0}
+.board article{background:var(--panel);border:1px solid var(--edge);padding:12px;border-radius:16px;overflow-wrap:anywhere}
+.board article p,.postStats{font-size:14px;margin-top:5px;color:var(--dim)}
+.postStats span{color:var(--accent)}
+.board .pager{justify-content:center;margin-top:20px}
+.publish label{display:grid;gap:6px;margin-top:16px}
+.publish select,.publish textarea,.publish input,.postDetail input{width:100%;min-width:0;background:var(--well);color:var(--accent);border:1px solid var(--line);border-radius:9px;padding:12px;font:inherit}
+.publish option,.board option{background:var(--panel)}
+.publish output{display:block;text-align:right;color:var(--dim);font-size:13px}
+.postDetail{overflow-wrap:anywhere}
+.postDetail video{width:100%;max-height:48vh;background:black;border-radius:12px}
+.postDetail .copy{white-space:pre-wrap;margin:10px 0 16px}
+.postDetail .liked{color:var(--brand);border-color:var(--brand)}
+.postDetail form{margin:18px 0}.postDetail button{flex:none}
+.replies>div{padding-top:14px;border-top:1px solid var(--line);color:var(--dim);font-size:14px}
+.replies b,.replies .copy{color:var(--accent)}
+@media(max-width:640px){.bar nav{overflow-x:auto;gap:14px}.bar nav a{flex:none}.postDetail,.publish{padding:24px 16px}}
