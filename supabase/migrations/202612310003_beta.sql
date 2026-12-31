@@ -8,7 +8,7 @@ create index on mad_social.events(at);
 create index on mad_social.events(visitor,at);
 create table mad_social.inbox(
  id uuid primary key default gen_random_uuid(), at timestamptz not null default now(),
- member uuid references auth.users on delete set null, kind text not null,
+ guest uuid, member uuid references auth.users on delete set null, kind text not null,
  target uuid, note text not null, stars int, topic text, closed boolean default false
 );
 create index on mad_social.inbox(member,at);
@@ -101,6 +101,13 @@ begin
   return 'true';
  end if;
  if not exists(select from auth.users where id=me and email_confirmed_at is not null) then raise exception 'Login required'; end if;
+ if action='guest_rating' then
+  if t is null or (payload->>'visitor') is null or coalesce(score,0) not between 1 and 5 or length(msg)>1500 then raise exception 'invalid'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(payload->>'visitor',754));
+  if (select count(*) from mad_social.inbox where guest=(payload->>'visitor')::uuid and at>now()-interval '1 hour')>=5 then raise exception 'slow down'; end if;
+  insert into mad_social.inbox(guest,kind,target,note,stars,topic) values((payload->>'visitor')::uuid,action,t,msg,score,left(payload->>'topic',60));
+  return 'true';
+ end if;
  if action='role' then return to_jsonb(staff); end if;
  if action in ('feedback','support','post','comment') then
   perform pg_advisory_xact_lock(hashtextextended(me::text,753));
@@ -128,7 +135,7 @@ begin
     'users',(select count(*) from auth.users where email_confirmed_at>=since_at),
     'posts',(select count(*) from mad_social.posts where created>=since_at),
     'bytes',(select coalesce(sum((metadata->>'size')::bigint),0) from storage.objects where bucket_id in ('mad-library','mad-delivery')),
-    'rating',(select round(avg(stars),2) from mad_social.inbox where at>=since_at and kind='feedback'),
+    'rating',(select round(avg(stars),2) from mad_social.inbox where at>=since_at and kind in ('guest_rating','feedback')),
     'ratings',(select count(stars) from mad_social.inbox where at>=since_at),
     'visits',(select count(distinct visitor) from e where kind='visit'),
     'repeat',(select count(*) from (select visitor from e where kind='visit' group by visitor having count(distinct d)>1) x),
@@ -143,6 +150,7 @@ begin
 end $$;
 revoke all on function public.beta(text,jsonb) from public;
 grant execute on function public.beta(text,jsonb) to anon,authenticated;
+create unique index guest_rating on mad_social.inbox(target) where kind='guest_rating';
 create unique index beta_rating on mad_social.inbox(member,target) where kind='feedback';
 create function mad_social.cleanup_beta() returns trigger language plpgsql set search_path='' as $$
 begin
